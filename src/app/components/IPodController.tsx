@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { iPodDevice } from './iPodDevice';
 import { SplashScreen } from './SplashScreen';
 import { MenuScreen } from '../screens/MenuScreen';
@@ -14,9 +14,16 @@ import { ColorPickerScreen } from '../screens/ColorPickerScreen';
 import { MusicEditorScreen } from '../screens/MusicEditorScreen';
 import { useMusicPlayer } from '../contexts/MusicPlayerContext';
 import { useTheme, DeviceColor } from '../contexts/ThemeContext';
-import { smartPlaylists } from '../data/smartPlaylists';
+import { generateSmartPlaylists } from '../data/smartPlaylists';
 
-type Screen = 'splash' | 'menu' | 'music' | 'playlists' | 'artists' | 'albums' | 'visualizer' | 'nowPlaying' | 'timeCapsule' | 'settings' | 'colorPicker' | 'musicEditor';
+export type Screen =
+  | 'splash' | 'menu' | 'music' | 'playlists' | 'artists' | 'albums'
+  | 'visualizer' | 'nowPlaying' | 'timeCapsule' | 'settings' | 'colorPicker' | 'musicEditor';
+
+// All valid Nano 5G device colors
+const DEVICE_COLORS: DeviceColor[] = [
+  'silver', 'blue', 'green', 'pink', 'purple', 'orange', 'yellow', 'black', 'red',
+];
 
 export function IPodController() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('splash');
@@ -24,195 +31,142 @@ export function IPodController() {
   const { playTrack, playlist, toggleShuffle, toggleRepeat } = useMusicPlayer();
   const { toggleTheme, setDeviceColor } = useTheme();
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      switch (e.key) {
-        case 'ArrowUp':
-        case 'w':
-        case 'W':
-          e.preventDefault();
-          handleScroll('up');
-          break;
-        case 'ArrowDown':
-        case 's':
-        case 'S':
-          e.preventDefault();
-          handleScroll('down');
-          break;
-        case 'Enter':
-        case ' ':
-          e.preventDefault();
-          handleSelect();
-          break;
-        case 'Escape':
-        case 'Backspace':
-        case 'm':
-        case 'M':
-          e.preventDefault();
-          handleMenu();
-          break;
-      }
-    };
+  const smartPlaylists = generateSmartPlaylists(playlist);
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentScreen, selectedIndex]);
-
-  // Get max index based on current screen
-  const getMaxIndex = () => {
-    const uniqueArtists = Array.from(new Set(playlist.map(track => track.artist)));
-    const uniqueAlbums = Array.from(new Set(playlist.map(track => track.album)));
-    
+  // BUG FIX: derive maxIndex from current state, not stale closure
+  const getMaxIndex = useCallback((): number => {
+    const uniqueArtists = Array.from(new Set(playlist.map(t => t.artist)));
+    const uniqueAlbums  = Array.from(new Set(playlist.map(t => t.album)));
     switch (currentScreen) {
-      case 'menu': return 5; // 6 menu items (Music, Playlists, Artists, Albums, Now Playing, Settings)
-      case 'music': return playlist.length - 1;
-      case 'playlists': return smartPlaylists.length - 1;
-      case 'artists': return uniqueArtists.length - 1;
-      case 'albums': return uniqueAlbums.length - 1;
-      case 'settings': return 5; // 6 settings items (theme, color, shuffle, repeat, volume, library)
-      case 'colorPicker': return 11; // 12 color options (all neon + classic colors)
+      case 'menu':        return 5;
+      case 'music':       return playlist.length - 1;
+      case 'playlists':   return smartPlaylists.length - 1;
+      case 'artists':     return uniqueArtists.length - 1;
+      case 'albums':      return uniqueAlbums.length - 1;
+      case 'settings':    return 4;  // Theme, Color, Shuffle, Repeat, About
+      case 'colorPicker': return DEVICE_COLORS.length - 1;
       case 'musicEditor': return playlist.length - 1;
-      default: return 0;
+      default:            return 0;
     }
-  };
+  }, [currentScreen, playlist, smartPlaylists.length]);
 
-  const handleScroll = (direction: 'up' | 'down') => {
-    // Skip splash screen on any interaction
+  const handleScroll = useCallback((direction: 'up' | 'down') => {
     if (currentScreen === 'splash') {
       setCurrentScreen('menu');
+      setSelectedIndex(0);
       return;
     }
+    const max = getMaxIndex();
+    setSelectedIndex(prev =>
+      direction === 'down' ? (prev + 1) % (max + 1) : prev === 0 ? max : prev - 1
+    );
+  }, [currentScreen, getMaxIndex]);
 
-    const maxIndex = getMaxIndex();
-    
-    if (direction === 'down') {
-      setSelectedIndex(prev => (prev + 1) % (maxIndex + 1));
-    } else {
-      setSelectedIndex(prev => prev === 0 ? maxIndex : prev - 1);
-    }
-  };
-
-  const handleSelect = () => {
-    // Skip splash screen on any interaction
+  const handleSelect = useCallback(() => {
     if (currentScreen === 'splash') {
       setCurrentScreen('menu');
+      setSelectedIndex(0);
       return;
     }
 
     if (currentScreen === 'menu') {
-      // Navigate to selected menu item
       const screens: Screen[] = ['music', 'playlists', 'artists', 'albums', 'nowPlaying', 'settings'];
       setCurrentScreen(screens[selectedIndex]);
       setSelectedIndex(0);
-    } else if (currentScreen === 'music') {
-      // Play selected track
+      return;
+    }
+
+    if (currentScreen === 'music') {
       playTrack(playlist[selectedIndex]);
       setCurrentScreen('nowPlaying');
-    } else if (currentScreen === 'settings') {
-      // Handle settings selection
-      const actions = ['theme', 'color', 'shuffle', 'repeat', 'volume', 'library'];
-      const action = actions[selectedIndex];
-      
-      switch (action) {
-        case 'theme':
-          toggleTheme();
-          break;
-        case 'color':
-          setCurrentScreen('colorPicker');
-          setSelectedIndex(0);
-          break;
-        case 'shuffle':
-          toggleShuffle();
-          break;
-        case 'repeat':
-          toggleRepeat();
-          break;
-        case 'library':
-          setCurrentScreen('musicEditor');
-          setSelectedIndex(0);
-          break;
-      }
-    } else if (currentScreen === 'colorPicker') {
-      // Handle color selection
-      const colors: DeviceColor[] = [
-        'turquoise', 'rose gold', 'pink', 'orange', 'neon-blue', 'neon-purple', 
-        'iridescent', 'holographic', 'metallic-silver', 'metallic-gold', 'silver', 'black'
-      ];
-      setDeviceColor(colors[selectedIndex]);
-      setCurrentScreen('settings');
-      setSelectedIndex(1); // Return to Device Color setting
+      return;
     }
-  };
 
-  const handleMenu = () => {
-    // Skip splash screen on any interaction
+    if (currentScreen === 'playlists') {
+      const pl = smartPlaylists[selectedIndex];
+      if (pl?.tracks.length > 0) {
+        playTrack(pl.tracks[0]);
+        setCurrentScreen('nowPlaying');
+      }
+      return;
+    }
+
+    if (currentScreen === 'settings') {
+      const actions = ['theme', 'color', 'shuffle', 'repeat', 'about'] as const;
+      const action = actions[selectedIndex];
+      if (action === 'theme')   { toggleTheme(); return; }
+      if (action === 'color')   { setCurrentScreen('colorPicker'); setSelectedIndex(0); return; }
+      if (action === 'shuffle') { toggleShuffle(); return; }
+      if (action === 'repeat')  { toggleRepeat();  return; }
+      return;
+    }
+
+    if (currentScreen === 'colorPicker') {
+      setDeviceColor(DEVICE_COLORS[selectedIndex]);
+      setCurrentScreen('settings');
+      setSelectedIndex(1); // return focus to Device Color row
+      return;
+    }
+  }, [currentScreen, selectedIndex, playlist, smartPlaylists, playTrack, toggleTheme, setDeviceColor, toggleShuffle, toggleRepeat]);
+
+  const handleMenu = useCallback(() => {
     if (currentScreen === 'splash') {
       setCurrentScreen('menu');
+      setSelectedIndex(0);
       return;
     }
-
-    if (currentScreen === 'menu') {
-      // Already at menu, do nothing
-      return;
-    }
-    
-    // Handle back navigation from color picker to settings
+    if (currentScreen === 'menu') return;
     if (currentScreen === 'colorPicker') {
       setCurrentScreen('settings');
-      setSelectedIndex(1); // Return to Device Color setting
+      setSelectedIndex(1);
       return;
     }
-    
-    // Handle back navigation from music editor to settings
     if (currentScreen === 'musicEditor') {
       setCurrentScreen('settings');
-      setSelectedIndex(5); // Return to Music Library setting
+      setSelectedIndex(4);
       return;
     }
-    
-    // Return to menu
     setCurrentScreen('menu');
     setSelectedIndex(0);
-  };
+  }, [currentScreen]);
+
+  // Keyboard shortcuts — use stable callbacks so listener stays current
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      switch (e.key) {
+        case 'ArrowUp':    case 'w': case 'W': e.preventDefault(); handleScroll('up');   break;
+        case 'ArrowDown':  case 's': case 'S': e.preventDefault(); handleScroll('down'); break;
+        case 'ArrowLeft':  e.preventDefault(); break; // handled by ScrollWheel prev
+        case 'ArrowRight': e.preventDefault(); break; // handled by ScrollWheel next
+        case 'Enter': case ' ':                e.preventDefault(); handleSelect();       break;
+        case 'Escape': case 'Backspace':
+        case 'm': case 'M':                    e.preventDefault(); handleMenu();         break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [handleScroll, handleSelect, handleMenu]);
 
   const renderScreen = () => {
     switch (currentScreen) {
-      case 'splash':
-        return <SplashScreen onComplete={() => setCurrentScreen('menu')} />;
-      case 'menu':
-        return <MenuScreen selectedIndex={selectedIndex} />;
-      case 'music':
-        return <MusicLibraryScreen selectedIndex={selectedIndex} />;
-      case 'playlists':
-        return <PlaylistsScreen selectedIndex={selectedIndex} />;
-      case 'artists':
-        return <ArtistsScreen selectedIndex={selectedIndex} />;
-      case 'albums':
-        return <AlbumsScreen selectedIndex={selectedIndex} />;
-      case 'visualizer':
-        return <VisualizerScreen />;
-      case 'nowPlaying':
-        return <NowPlayingScreen />;
-      case 'timeCapsule':
-        return <TimeCapsuleScreen />;
-      case 'settings':
-        return <SettingsScreen selectedIndex={selectedIndex} />;
-      case 'colorPicker':
-        return <ColorPickerScreen selectedIndex={selectedIndex} />;
-      case 'musicEditor':
-        return <MusicEditorScreen selectedIndex={selectedIndex} />;
-      default:
-        return <MenuScreen selectedIndex={selectedIndex} />;
+      case 'splash':      return <SplashScreen onComplete={() => { setCurrentScreen('menu'); setSelectedIndex(0); }} />;
+      case 'menu':        return <MenuScreen selectedIndex={selectedIndex} />;
+      case 'music':       return <MusicLibraryScreen selectedIndex={selectedIndex} />;
+      case 'playlists':   return <PlaylistsScreen selectedIndex={selectedIndex} />;
+      case 'artists':     return <ArtistsScreen selectedIndex={selectedIndex} />;
+      case 'albums':      return <AlbumsScreen selectedIndex={selectedIndex} />;
+      case 'visualizer':  return <VisualizerScreen />;
+      case 'nowPlaying':  return <NowPlayingScreen />;
+      case 'timeCapsule': return <TimeCapsuleScreen />;
+      case 'settings':    return <SettingsScreen selectedIndex={selectedIndex} />;
+      case 'colorPicker': return <ColorPickerScreen selectedIndex={selectedIndex} />;
+      case 'musicEditor': return <MusicEditorScreen selectedIndex={selectedIndex} />;
+      default:            return <MenuScreen selectedIndex={selectedIndex} />;
     }
   };
 
   return (
-    <iPodDevice 
-      onScroll={handleScroll}
-      onSelect={handleSelect}
-      onMenu={handleMenu}
-    >
+    <iPodDevice onScroll={handleScroll} onSelect={handleSelect} onMenu={handleMenu}>
       {renderScreen()}
     </iPodDevice>
   );

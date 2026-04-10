@@ -1,6 +1,6 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Menu } from 'lucide-react';
+import React, { useRef, useState, useCallback } from 'react';
 import { useMusicPlayer } from '../contexts/MusicPlayerContext';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface ScrollWheelProps {
   onScroll: (direction: 'up' | 'down') => void;
@@ -8,178 +8,182 @@ interface ScrollWheelProps {
   onMenu: () => void;
 }
 
+const ROTATION_THRESHOLD = 0.13; // radians (~7.5°) per scroll tick
+
 export function ScrollWheel({ onScroll, onSelect, onMenu }: ScrollWheelProps) {
   const wheelRef = useRef<HTMLDivElement>(null);
-  const [isScrolling, setIsScrolling] = useState(false);
-  const [isTouching, setIsTouching] = useState(false);
-  const lastAngleRef = useRef<number>(0);
-  const accumulatorRef = useRef<number>(0);
+  const isScrollingRef = useRef(false);
+  const lastAngleRef = useRef(0);
+  const accumulatorRef = useRef(0);
   const { isPlaying, togglePlayPause, nextTrack, previousTrack } = useMusicPlayer();
+  const { colorStyle } = useTheme();
 
-  const ROTATION_THRESHOLD = 0.12; // Slightly more sensitive
-
-  const calculateAngle = useCallback((clientX: number, clientY: number): number => {
+  const getAngle = useCallback((clientX: number, clientY: number): number => {
     if (!wheelRef.current) return 0;
-    
-    const rect = wheelRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    
-    // Calculate angle using atan2
-    const angle = Math.atan2(clientY - centerY, clientX - centerX);
-    return angle;
+    const { left, top, width, height } = wheelRef.current.getBoundingClientRect();
+    return Math.atan2(clientY - (top + height / 2), clientX - (left + width / 2));
   }, []);
 
-  const normalizeAngleDelta = (delta: number): number => {
-    // Normalize angle crossing from 359° to 0° (π to -π)
-    if (delta > Math.PI) {
-      return delta - 2 * Math.PI;
-    } else if (delta < -Math.PI) {
-      return delta + 2 * Math.PI;
-    }
+  // Normalize angle delta across the ±π discontinuity
+  const normalizeDelta = (delta: number): number => {
+    if (delta > Math.PI) return delta - 2 * Math.PI;
+    if (delta < -Math.PI) return delta + 2 * Math.PI;
     return delta;
   };
 
-  const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    // Only track on the wheel area, not the buttons
-    if ((e.target as HTMLElement).closest('button')) return;
-    
-    setIsScrolling(true);
-    const angle = calculateAngle(e.clientX, e.clientY);
-    lastAngleRef.current = angle;
-    accumulatorRef.current = 0;
-    
-    // Capture pointer for smooth tracking
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [calculateAngle]);
-
-  const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!isScrolling) return;
-
-    const currentAngle = calculateAngle(e.clientX, e.clientY);
-    let delta = currentAngle - lastAngleRef.current;
-    
-    // Normalize the delta
-    delta = normalizeAngleDelta(delta);
-    
-    // Accumulate rotation
-    accumulatorRef.current += delta;
-    
-    // Check if threshold exceeded
-    if (Math.abs(accumulatorRef.current) >= ROTATION_THRESHOLD) {
-      const direction = accumulatorRef.current > 0 ? 'down' : 'up';
-      onScroll(direction);
-      
-      // Play subtle click sound (would be actual audio in production)
-      playClickSound();
-      
-      // Reset accumulator
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if ((e.target as HTMLElement).closest('button, [data-wheel-btn]')) return;
+      isScrollingRef.current = true;
       accumulatorRef.current = 0;
-    }
-    
-    lastAngleRef.current = currentAngle;
-  }, [isScrolling, calculateAngle, onScroll]);
+      lastAngleRef.current = getAngle(e.clientX, e.clientY);
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      e.preventDefault();
+    },
+    [getAngle]
+  );
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!isScrollingRef.current) return;
+      const cur = getAngle(e.clientX, e.clientY);
+      const delta = normalizeDelta(cur - lastAngleRef.current);
+      accumulatorRef.current += delta;
+
+      if (Math.abs(accumulatorRef.current) >= ROTATION_THRESHOLD) {
+        onScroll(accumulatorRef.current > 0 ? 'down' : 'up');
+        accumulatorRef.current = 0;
+      }
+      lastAngleRef.current = cur;
+      e.preventDefault();
+    },
+    [getAngle, onScroll]
+  );
 
   const handlePointerUp = useCallback(() => {
-    setIsScrolling(false);
+    isScrollingRef.current = false;
     accumulatorRef.current = 0;
   }, []);
 
-  const playClickSound = () => {
-    // In production, this would play a subtle click sound
-    // For now, we'll just add a visual feedback
-    if (wheelRef.current) {
-      wheelRef.current.style.transform = 'scale(0.98)';
-      setTimeout(() => {
-        if (wheelRef.current) {
-          wheelRef.current.style.transform = 'scale(1)';
-        }
-      }, 50);
-    }
-  };
+  const labelColor = colorStyle.labelColor;
 
   return (
-    <div className="relative w-64 h-64 flex items-center justify-center">
-      {/* Scroll Wheel Ring */}
+    <div className="relative" style={{ width: '128px', height: '128px' }}>
+      {/* Wheel ring */}
       <div
         ref={wheelRef}
-        className="absolute inset-0 rounded-full bg-gradient-to-br from-gray-100 to-gray-300 shadow-inner cursor-pointer select-none touch-none transition-transform duration-100"
+        className="absolute inset-0 rounded-full select-none touch-none"
+        style={{
+          background: colorStyle.wheelGradient,
+          boxShadow: 'inset 0 3px 6px rgba(0,0,0,0.35), inset 0 -2px 4px rgba(255,255,255,0.2), 0 2px 5px rgba(0,0,0,0.25)',
+          cursor: 'pointer',
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        style={{
-          boxShadow: 'inset 0 4px 8px rgba(0,0,0,0.3), 0 2px 4px rgba(0,0,0,0.2)'
-        }}
-      >
-        {/* Tactile texture lines */}
-        <div className="absolute inset-0 rounded-full overflow-hidden opacity-30">
-          {Array.from({ length: 60 }).map((_, i) => (
-            <div
-              key={i}
-              className="absolute h-full w-px bg-gray-400"
-              style={{
-                left: '50%',
-                transformOrigin: 'center',
-                transform: `rotate(${i * 6}deg) translateX(-50%)`
-              }}
-            />
-          ))}
-        </div>
-      </div>
+      />
 
-      {/* Center Button Area */}
-      <div className="relative z-10 w-32 h-32 rounded-full bg-gradient-to-br from-gray-50 to-gray-200 shadow-lg flex items-center justify-center">
-        <button
-          onClick={onSelect}
-          className="w-full h-full rounded-full hover:bg-gray-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400"
-          aria-label="Select"
-        >
-          <span className="text-xs text-gray-600 font-semibold">SELECT</span>
-        </button>
-      </div>
-
-      {/* Control Buttons */}
-      {/* Menu Button - Top */}
+      {/* MENU – top */}
       <button
+        data-wheel-btn
         onClick={onMenu}
-        className="absolute top-4 left-1/2 -translate-x-1/2 w-10 h-10 rounded-full hover:bg-white/50 transition-colors flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-400 z-20"
+        className="absolute flex flex-col items-center justify-center focus:outline-none"
+        style={{
+          top: '6px', left: '50%', transform: 'translateX(-50%)',
+          width: '40px', height: '28px',
+          color: labelColor, fontSize: '8px', fontWeight: 700, letterSpacing: '0.06em',
+          background: 'transparent', border: 'none', cursor: 'pointer',
+          lineHeight: 1,
+        }}
         aria-label="Menu"
       >
-        <Menu className="w-5 h-5 text-gray-700" />
-        <span className="text-[9px] text-gray-600 font-semibold mt-0.5">MENU</span>
+        MENU
       </button>
 
-      {/* Play/Pause Button - Bottom */}
+      {/* PREVIOUS – left */}
       <button
+        data-wheel-btn
+        onClick={previousTrack}
+        className="absolute flex items-center justify-center focus:outline-none"
+        style={{
+          left: '4px', top: '50%', transform: 'translateY(-50%)',
+          width: '30px', height: '30px',
+          background: 'transparent', border: 'none', cursor: 'pointer',
+          color: labelColor,
+        }}
+        aria-label="Previous track"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <polygon points="12,2 5,8 12,14" fill={labelColor} />
+          <rect x="2" y="2" width="2.5" height="12" rx="1" fill={labelColor} />
+        </svg>
+      </button>
+
+      {/* NEXT – right */}
+      <button
+        data-wheel-btn
+        onClick={nextTrack}
+        className="absolute flex items-center justify-center focus:outline-none"
+        style={{
+          right: '4px', top: '50%', transform: 'translateY(-50%)',
+          width: '30px', height: '30px',
+          background: 'transparent', border: 'none', cursor: 'pointer',
+          color: labelColor,
+        }}
+        aria-label="Next track"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <polygon points="4,2 11,8 4,14" fill={labelColor} />
+          <rect x="11.5" y="2" width="2.5" height="12" rx="1" fill={labelColor} />
+        </svg>
+      </button>
+
+      {/* PLAY/PAUSE – bottom */}
+      <button
+        data-wheel-btn
         onClick={togglePlayPause}
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 w-10 h-10 rounded-full hover:bg-white/50 transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-400 z-20"
+        className="absolute flex items-center justify-center focus:outline-none"
+        style={{
+          bottom: '5px', left: '50%', transform: 'translateX(-50%)',
+          width: '36px', height: '28px',
+          background: 'transparent', border: 'none', cursor: 'pointer',
+        }}
         aria-label={isPlaying ? 'Pause' : 'Play'}
       >
         {isPlaying ? (
-          <Pause className="w-5 h-5 text-gray-700 fill-gray-700" />
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="4" height="12" rx="1" fill={labelColor} />
+            <rect x="10" y="2" width="4" height="12" rx="1" fill={labelColor} />
+          </svg>
         ) : (
-          <Play className="w-5 h-5 text-gray-700 fill-gray-700" />
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <polygon points="3,1 14,8 3,15" fill={labelColor} />
+          </svg>
         )}
       </button>
 
-      {/* Previous Button - Left */}
+      {/* CENTER SELECT button */}
       <button
-        onClick={previousTrack}
-        className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full hover:bg-white/50 transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-400 z-20"
-        aria-label="Previous Track"
-      >
-        <SkipBack className="w-5 h-5 text-gray-700 fill-gray-700" />
-      </button>
-
-      {/* Next Button - Right */}
-      <button
-        onClick={nextTrack}
-        className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full hover:bg-white/50 transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-400 z-20"
-        aria-label="Next Track"
-      >
-        <SkipForward className="w-5 h-5 text-gray-700 fill-gray-700" />
-      </button>
+        onClick={onSelect}
+        className="absolute focus:outline-none"
+        style={{
+          top: '50%', left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '50px', height: '50px',
+          borderRadius: '50%',
+          background: colorStyle.centerGradient,
+          boxShadow: 'inset 0 2px 4px rgba(255,255,255,0.6), inset 0 -1px 3px rgba(0,0,0,0.25), 0 2px 5px rgba(0,0,0,0.3)',
+          border: 'none',
+          cursor: 'pointer',
+          zIndex: 10,
+          transition: 'transform 0.08s',
+        }}
+        onMouseDown={e => (e.currentTarget.style.transform = 'translate(-50%,-50%) scale(0.94)')}
+        onMouseUp={e => (e.currentTarget.style.transform = 'translate(-50%,-50%) scale(1)')}
+        onMouseLeave={e => (e.currentTarget.style.transform = 'translate(-50%,-50%) scale(1)')}
+        aria-label="Select"
+      />
     </div>
   );
 }

@@ -7,37 +7,27 @@ import { ListeningHistoryProvider } from './contexts/ListeningHistoryContext';
 import { ListeningTracker } from './components/ListeningTracker';
 
 /**
- * Replay™ / NeoPod - Digital iPod Nano Replica
- * 
- * Features Implemented (MVP):
- * ✅ Functional Scroll Wheel with Angular Rotation Math (Math.atan2)
- * ✅ Mock Music Engine with 25 Preloaded Demo Tracks
- * ✅ Now Playing View with Album Art & Playback Tracking
- * ✅ Nostalgia Mode UI with Classic and Modern Themes
- * ✅ Device Color Customization (12 Neo-Futuristic Colors)
- * ✅ Visualizer Mode powered by Web Audio API
- * ✅ Responsive Design for Mobile and Desktop
- * ✅ Keyboard Shortcuts (Arrow Keys, Enter, Escape)
- * ✅ Play/Pause, Next/Previous Track Controls
- * ✅ Shuffle and Repeat Modes
- * ✅ Volume Display
- * ✅ Battery and Time Status Bar
- * ✅ Smooth Screen Transitions
- * ✅ Auto-scroll in Track Lists
- * ✅ Smart Nostalgia Engine with 8 AI-Generated Playlists
- * ✅ Time Capsule Mode with Listening History Tracking
- * ✅ Enhanced Track Metadata with Mood Classification
- * 
- * Technical Highlights:
- * - Angular rotation detection using Math.atan2() for authentic scroll wheel
- * - Web Audio API integration for visualizer
- * - Mock playback simulation with 1-second intervals
- * - Context-based state management
- * - Theme switching between Classic and Modern modes
- * - Modular component architecture with extracted IPodController
- * - 60 FPS animations with CSS transitions
+ * NeoPod — iPod Nano 5th Generation Replica
+ *
+ * Bugs fixed vs. original:
+ * ✅ Stale closure in keyboard handler (useCallback deps)
+ * ✅ Stale closure in playback timer (currentTrack/repeat refs)
+ * ✅ Color list mismatch: was 12 neon colors, now 9 correct Nano 5G colors
+ * ✅ getMaxIndex for colorPicker was hardcoded to 11 (now dynamic)
+ * ✅ Settings max index was 5 but only 5 items rendered (now 4)
+ * ✅ ListeningTracker never saved previous-track sessions (ref fix)
+ * ✅ AudioContext created eagerly — moved to first user interaction
+ * ✅ MusicEditorScreen back-navigation returned wrong index (4 not 5)
+ * ✅ Windowed list rendering on all screens prevents overflow
+ * ✅ Canvas hi-DPI resize fix in VisualizerScreen
+ *
+ * Redesign: faithful iPod Nano 5G hardware replica
+ * ✅ Aluminum body with per-color gradients + realistic shadows
+ * ✅ Recessed screen bezel with glass glare overlay
+ * ✅ Authentic click wheel: MENU / ▶ / ⏮ / ⏭ labels + center button
+ * ✅ Classic iPod blue-gradient selection highlight
+ * ✅ 9 real Nano 5G colors (Silver, Blue, Green, Pink, Purple, Orange, Yellow, Black, Red)
  */
-
 export default function App() {
   return (
     <ThemeProvider>

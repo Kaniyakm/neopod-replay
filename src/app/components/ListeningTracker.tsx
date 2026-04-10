@@ -1,72 +1,64 @@
 import { useEffect, useRef } from 'react';
 import { useMusicPlayer } from '../contexts/MusicPlayerContext';
 import { useListeningHistory } from '../contexts/ListeningHistoryContext';
+import { Track } from '../data/mockTracks';
 
 /**
- * Silent component that tracks listening sessions
- * Logs to history when tracks are played
+ * Silent background component that records listening sessions.
+ *
+ * Bug fixed: previous implementation never saved the session when the track
+ * changed because it bailed out with a TODO comment. Now we keep a ref to the
+ * previous track and flush the session on track change or unmount.
  */
 export function ListeningTracker() {
   const { currentTrack, isPlaying, currentTime } = useMusicPlayer();
   const { addSession } = useListeningHistory();
-  
-  const sessionStartRef = useRef<{ trackId: string; startTime: number; listenedSeconds: number } | null>(null);
-  const lastTrackRef = useRef<string | null>(null);
 
+  const prevTrackRef = useRef<Track | null>(null);
+  const listenedSecondsRef = useRef(0);
+
+  // Track accumulated listening time while playing
   useEffect(() => {
-    if (!currentTrack) return;
+    if (isPlaying) {
+      listenedSecondsRef.current = currentTime;
+    }
+  }, [currentTime, isPlaying]);
 
-    // Track changed
-    if (lastTrackRef.current !== currentTrack.id) {
-      // Save previous session if exists
-      if (sessionStartRef.current && lastTrackRef.current) {
-        const listenedSeconds = sessionStartRef.current.listenedSeconds;
-        if (listenedSeconds >= 10) { // Only log if listened for at least 10 seconds
-          const wasCompleted = listenedSeconds >= (currentTrack.duration * 0.8); // 80% completion
-          // We need to get the previous track - for now we'll skip this edge case
-          // In production, we'd keep a reference to the previous track
-        }
+  // Flush session when track changes
+  useEffect(() => {
+    const prev = prevTrackRef.current;
+
+    if (prev && prev.id !== currentTrack?.id) {
+      const secs = listenedSecondsRef.current;
+      if (secs >= 10) {
+        const wasCompleted = secs >= prev.duration * 0.8;
+        addSession(prev, secs, wasCompleted);
       }
-
-      // Start new session
-      sessionStartRef.current = {
-        trackId: currentTrack.id,
-        startTime: Date.now(),
-        listenedSeconds: 0
-      };
-      lastTrackRef.current = currentTrack.id;
+      listenedSecondsRef.current = 0;
     }
 
-    // Update listened time when playing
-    if (isPlaying && sessionStartRef.current) {
-      sessionStartRef.current.listenedSeconds = currentTime;
-    }
-  }, [currentTrack, isPlaying, currentTime]);
+    prevTrackRef.current = currentTrack;
+  }, [currentTrack?.id]);
 
-  // Log session when component unmounts or track ends
+  // Flush session on unmount
   useEffect(() => {
     return () => {
-      if (sessionStartRef.current && currentTrack) {
-        const listenedSeconds = sessionStartRef.current.listenedSeconds;
-        if (listenedSeconds >= 10) {
-          const wasCompleted = listenedSeconds >= (currentTrack.duration * 0.8);
-          addSession(currentTrack, listenedSeconds, wasCompleted);
-        }
+      const track = prevTrackRef.current;
+      const secs = listenedSecondsRef.current;
+      if (track && secs >= 10) {
+        addSession(track, secs, secs >= track.duration * 0.8);
       }
     };
   }, []);
 
-  // Log when track completes
+  // Flush session when track naturally completes
   useEffect(() => {
-    if (currentTrack && currentTime >= currentTrack.duration - 1) {
-      // Track completed
-      if (sessionStartRef.current && sessionStartRef.current.listenedSeconds >= 10) {
-        addSession(currentTrack, currentTime, true);
-        // Reset session
-        sessionStartRef.current = null;
-      }
+    if (!currentTrack) return;
+    if (currentTime >= currentTrack.duration - 1 && listenedSecondsRef.current >= 10) {
+      addSession(currentTrack, currentTime, true);
+      listenedSecondsRef.current = 0;
     }
   }, [currentTime, currentTrack]);
 
-  return null; // This is a silent tracking component
+  return null;
 }

@@ -3,334 +3,68 @@ export interface Track {
   title: string;
   artist: string;
   album: string;
-  duration: number; // in seconds
-  albumArt: string;
-  audioUrl: string; // Mock URL for now
-  year: number;
   genre: string;
-  mood: 'energetic' | 'chill' | 'nostalgic';
+  duration: number;
+  year: number;
+  color: string;
+  albumArt: string;
 }
-
-export const mockTracks: Track[] = [
-  // R&B
-  {
-    id: "1",
-    title: "Midnight Thoughts",
-    artist: "Jasmine Cole",
-    album: "Velvet Dreams",
-    duration: 245,
-    albumArt: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track1.mp3",
-    year: 2022,
-    genre: "R&B",
-    mood: 'chill'
-  },
-  {
-    id: "2",
-    title: "Feel the Vibe",
-    artist: "Marcus Rivers",
-    album: "Soul Sessions",
-    duration: 198,
-    albumArt: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track2.mp3",
-    year: 2021,
-    genre: "R&B",
-    mood: 'energetic'
-  },
-  {
-    id: "3",
-    title: "Forever Yours",
-    artist: "Alicia Monroe",
-    album: "Heartstrings",
-    duration: 212,
-    albumArt: "https://images.unsplash.com/photo-1505142468610-359e7d316be0?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track3.mp3",
-    year: 2023,
-    genre: "R&B",
-    mood: 'nostalgic'
-  },
-  
-  // Pop
-  {
-    id: "4",
-    title: "Electric Love",
-    artist: "Luna Park",
-    album: "Neon Nights",
-    duration: 221,
-    albumArt: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track4.mp3",
-    year: 2023,
-    genre: "Pop",
-    mood: 'energetic'
-  },
-  {
-    id: "5",
-    title: "Dancing in the Rain",
-    artist: "The Skyline",
-    album: "Summer Anthems",
-    duration: 195,
-    albumArt: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track5.mp3",
-    year: 2022,
-    genre: "Pop",
-    mood: 'energetic'
-  },
-  {
-    id: "6",
-    title: "Memories Fade",
-    artist: "Echo Heart",
-    album: "Reflections",
-    duration: 234,
-    albumArt: "https://images.unsplash.com/photo-1415201364774-f6f0bb35f28f?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track6.mp3",
-    year: 2020,
-    genre: "Pop",
-    mood: 'nostalgic'
-  },
-
-  // Contemporary Country
-  {
-    id: "7",
-    title: "Back Roads",
-    artist: "Tyler Hayes",
-    album: "Small Town Stories",
-    duration: 256,
-    albumArt: "https://images.unsplash.com/photo-1446511437394-36cdff3ae1b3?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track7.mp3",
-    year: 2023,
-    genre: "Country",
-    mood: 'nostalgic'
-  },
-  {
-    id: "8",
-    title: "Sunrise on the Farm",
-    artist: "Carrie Blake",
-    album: "Golden Fields",
-    duration: 243,
-    albumArt: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track8.mp3",
-    year: 2022,
-    genre: "Country",
-    mood: 'chill'
-  },
-  {
-    id: "9",
-    title: "Wild & Free",
-    artist: "The Dusty Boots",
-    album: "Rodeo Dreams",
-    duration: 228,
-    albumArt: "https://images.unsplash.com/photo-1506157786151-b8491531f063?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track9.mp3",
-    year: 2021,
-    genre: "Country",
-    mood: 'energetic'
-  },
-
-  // Jazz
-  {
-    id: "10",
-    title: "Blue Monday",
-    artist: "The Miles Quartet",
-    album: "Midnight Jazz",
-    duration: 312,
-    albumArt: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track10.mp3",
-    year: 2020,
-    genre: "Jazz",
-    mood: 'chill'
-  },
-  {
-    id: "11",
-    title: "Smooth Serenade",
-    artist: "Ella Grace",
-    album: "Jazz Lounge",
-    duration: 289,
-    albumArt: "https://images.unsplash.com/photo-1487180144351-b8472da7d491?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track11.mp3",
-    year: 2019,
-    genre: "Jazz",
-    mood: 'chill'
-  },
-  {
-    id: "12",
-    title: "Take Five Again",
-    artist: "The Dave Brubeck Experience",
-    album: "Time Signatures",
-    duration: 267,
-    albumArt: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track12.mp3",
-    year: 2021,
-    genre: "Jazz",
-    mood: 'nostalgic'
-  },
-
-  // Hip Hop
-  {
-    id: "13",
-    title: "City Lights",
-    artist: "J. Supreme",
-    album: "Urban Chronicles",
-    duration: 198,
-    albumArt: "https://images.unsplash.com/photo-1496293455970-f8581aae0e3b?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track13.mp3",
-    year: 2023,
-    genre: "Hip Hop",
-    mood: 'energetic'
-  },
-  {
-    id: "14",
-    title: "Dreams & Hustle",
-    artist: "K-Flow",
-    album: "The Come Up",
-    duration: 234,
-    albumArt: "https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track14.mp3",
-    year: 2022,
-    genre: "Hip Hop",
-    mood: 'energetic'
-  },
-  {
-    id: "15",
-    title: "Old School Flow",
-    artist: "The Boom Bap Collective",
-    album: "Back to the Essence",
-    duration: 212,
-    albumArt: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track15.mp3",
-    year: 2020,
-    genre: "Hip Hop",
-    mood: 'nostalgic'
-  },
-
-  // Caribbean/Reggae
-  {
-    id: "16",
-    title: "Island Breeze",
-    artist: "Marley Jr.",
-    album: "Caribbean Nights",
-    duration: 245,
-    albumArt: "https://images.unsplash.com/photo-1487180144351-b8472da7d491?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track16.mp3",
-    year: 2021,
-    genre: "Reggae",
-    mood: 'chill'
-  },
-  {
-    id: "17",
-    title: "One Love Rising",
-    artist: "The Kingston Crew",
-    album: "Positive Vibrations",
-    duration: 256,
-    albumArt: "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track17.mp3",
-    year: 2022,
-    genre: "Reggae",
-    mood: 'chill'
-  },
-  {
-    id: "18",
-    title: "Sunshine Rhythm",
-    artist: "Tropical Dreams",
-    album: "Beach Party",
-    duration: 223,
-    albumArt: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track18.mp3",
-    year: 2023,
-    genre: "Reggae",
-    mood: 'energetic'
-  },
-
-  // Gospel
-  {
-    id: "19",
-    title: "Amazing Grace (Remix)",
-    artist: "The Gospel Choir",
-    album: "Modern Worship",
-    duration: 267,
-    albumArt: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track19.mp3",
-    year: 2022,
-    genre: "Gospel",
-    mood: 'nostalgic'
-  },
-  {
-    id: "20",
-    title: "Joyful Noise",
-    artist: "Praise & Worship",
-    album: "Sunday Morning",
-    duration: 243,
-    albumArt: "https://images.unsplash.com/photo-1464802686167-b939a6910659?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track20.mp3",
-    year: 2021,
-    genre: "Gospel",
-    mood: 'energetic'
-  },
-  {
-    id: "21",
-    title: "Higher Ground",
-    artist: "Faith Walker",
-    album: "Spiritual Journey",
-    duration: 289,
-    albumArt: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track21.mp3",
-    year: 2023,
-    genre: "Gospel",
-    mood: 'energetic'
-  },
-
-  // Kids
-  {
-    id: "22",
-    title: "Happy Little Dinosaur",
-    artist: "The Fun Friends",
-    album: "Playful Tunes",
-    duration: 156,
-    albumArt: "https://images.unsplash.com/photo-1483086431886-3590a88317fe?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track22.mp3",
-    year: 2022,
-    genre: "Kids",
-    mood: 'energetic'
-  },
-  {
-    id: "23",
-    title: "ABC Adventure",
-    artist: "Learning Lane",
-    album: "Educational Beats",
-    duration: 134,
-    albumArt: "https://images.unsplash.com/photo-1511882150382-421056c89033?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track23.mp3",
-    year: 2021,
-    genre: "Kids",
-    mood: 'energetic'
-  },
-  {
-    id: "24",
-    title: "Sleepy Time Stars",
-    artist: "Dreamland Orchestra",
-    album: "Bedtime Stories",
-    duration: 198,
-    albumArt: "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track24.mp3",
-    year: 2023,
-    genre: "Kids",
-    mood: 'chill'
-  },
-  {
-    id: "25",
-    title: "Rainbow Dance Party",
-    artist: "The Wiggly Bunch",
-    album: "Party Time",
-    duration: 145,
-    albumArt: "https://images.unsplash.com/photo-1475274047050-1d0c0975c63e?w=400&h=400&fit=crop",
-    audioUrl: "/mock-audio/track25.mp3",
-    year: 2022,
-    genre: "Kids",
-    mood: 'energetic'
-  }
-];
 
 export function formatTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
+
+function makeArt(color: string, letter: string): string {
+  const c2 = lighten(color);
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg width="80" height="80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${c2}"/>
+        <stop offset="100%" stop-color="${color}"/>
+      </linearGradient></defs>
+      <rect width="80" height="80" fill="url(#g)"/>
+      <circle cx="52" cy="28" r="18" fill="rgba(255,255,255,0.12)"/>
+      <text x="40" y="51" text-anchor="middle" font-size="30" font-weight="bold" fill="rgba(255,255,255,0.9)" font-family="sans-serif">${letter}</text>
+    </svg>`
+  )}`;
+}
+
+function lighten(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgb(${Math.min(255, r + 80)},${Math.min(255, g + 80)},${Math.min(255, b + 80)})`;
+}
+
+const rawTracks = [
+  { id: 't1',  title: 'Midnight Dreams',   artist: 'The Neon Wolves',  album: 'Electric Horizons',  genre: 'Synthwave',         duration: 223, year: 2021, color: '#1a237e' },
+  { id: 't2',  title: 'Electric Feel',     artist: 'Chromatic Sky',    album: 'Voltage',            genre: 'Electropop',        duration: 198, year: 2020, color: '#4a148c' },
+  { id: 't3',  title: 'Neon Lights',       artist: 'Prism Wave',       album: 'Light Spectrum',     genre: 'Indie Electronic',  duration: 245, year: 2022, color: '#006064' },
+  { id: 't4',  title: 'Cosmic Journey',    artist: 'Starfall',         album: 'Nebula',             genre: 'Ambient',           duration: 312, year: 2019, color: '#1b5e20' },
+  { id: 't5',  title: 'Synthwave Sunset',  artist: 'Retrograde',       album: 'Golden Hour',        genre: 'Synthwave',         duration: 267, year: 2021, color: '#bf360c' },
+  { id: 't6',  title: 'Digital Rain',      artist: 'ByteCode',         album: 'Overflow',           genre: 'Techno',            duration: 189, year: 2023, color: '#01579b' },
+  { id: 't7',  title: 'Hollow Moon',       artist: 'Luna Echo',        album: 'Phases',             genre: 'Dream Pop',         duration: 234, year: 2020, color: '#4a148c' },
+  { id: 't8',  title: 'Glass Cities',      artist: 'Prism Wave',       album: 'Reflections',        genre: 'Indie',             duration: 201, year: 2022, color: '#880e4f' },
+  { id: 't9',  title: 'Static Heart',      artist: 'The Neon Wolves',  album: 'Frequencies',        genre: 'Alt Rock',          duration: 178, year: 2021, color: '#e65100' },
+  { id: 't10', title: 'Aurora Drive',      artist: 'Chromatic Sky',    album: 'Northern Lights',    genre: 'Electronic',        duration: 290, year: 2023, color: '#004d40' },
+  { id: 't11', title: 'Phantom Signal',    artist: 'ByteCode',         album: 'Ghost Protocol',     genre: 'Techno',            duration: 215, year: 2022, color: '#263238' },
+  { id: 't12', title: 'Velvet Storm',      artist: 'Luna Echo',        album: 'Thunder Kiss',       genre: 'Dream Pop',         duration: 253, year: 2020, color: '#4e342e' },
+  { id: 't13', title: 'Pulse City',        artist: 'Retrograde',       album: 'Urban Drift',        genre: 'Synthwave',         duration: 199, year: 2019, color: '#37474f' },
+  { id: 't14', title: 'Cascade',           artist: 'Starfall',         album: 'Waterfall',          genre: 'Ambient',           duration: 341, year: 2023, color: '#006064' },
+  { id: 't15', title: 'Frequency 44',      artist: 'Chromatic Sky',    album: 'Tuned',              genre: 'Electronic',        duration: 176, year: 2021, color: '#1a237e' },
+  { id: 't16', title: 'Crystal Method',    artist: 'Prism Wave',       album: 'Clarity',            genre: 'Indie Electronic',  duration: 228, year: 2022, color: '#4a148c' },
+  { id: 't17', title: 'Night Drive',       artist: 'The Neon Wolves',  album: 'City After Dark',    genre: 'Synthwave',         duration: 261, year: 2020, color: '#1b5e20' },
+  { id: 't18', title: 'Echoes in Code',    artist: 'ByteCode',         album: 'Recursion',          genre: 'Techno',            duration: 193, year: 2023, color: '#bf360c' },
+  { id: 't19', title: 'Starborn',          artist: 'Starfall',         album: 'Origins',            genre: 'Ambient',           duration: 305, year: 2019, color: '#01579b' },
+  { id: 't20', title: 'Retrowave',         artist: 'Retrograde',       album: 'Cassette Dreams',    genre: 'Synthwave',         duration: 241, year: 2021, color: '#006064' },
+  { id: 't21', title: 'Lunar Static',      artist: 'Luna Echo',        album: 'Night Tides',        genre: 'Dream Pop',         duration: 217, year: 2022, color: '#880e4f' },
+  { id: 't22', title: 'Binary Sunset',     artist: 'ByteCode',         album: 'Compile',            genre: 'Electronic',        duration: 185, year: 2023, color: '#e65100' },
+  { id: 't23', title: 'Soft Particles',    artist: 'Chromatic Sky',    album: 'Quantum',            genre: 'Electropop',        duration: 232, year: 2020, color: '#004d40' },
+  { id: 't24', title: 'Neon Requiem',      artist: 'The Neon Wolves',  album: 'Elegies',            genre: 'Alt Rock',          duration: 278, year: 2021, color: '#263238' },
+  { id: 't25', title: 'Infinite Loop',     artist: 'Prism Wave',       album: 'Repeat',             genre: 'Indie Electronic',  duration: 255, year: 2022, color: '#4e342e' },
+];
+
+export const mockTracks: Track[] = rawTracks.map(t => ({
+  ...t,
+  albumArt: makeArt(t.color, t.title.charAt(0)),
+}));

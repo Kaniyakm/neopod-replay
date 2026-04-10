@@ -7,13 +7,13 @@ export interface PlaySession {
   trackTitle: string;
   artist: string;
   timestamp: Date;
-  duration: number; // seconds listened
-  completed: boolean; // whether track was finished
+  duration: number;
+  completed: boolean;
 }
 
 export interface DailyStats {
-  date: string; // YYYY-MM-DD
-  totalListeningTime: number; // minutes
+  date: string;
+  totalListeningTime: number;
   tracksPlayed: number;
   topTrack: string;
   mood: 'energetic' | 'chill' | 'nostalgic' | 'mixed';
@@ -36,118 +36,91 @@ const STORAGE_KEY = 'replay_listening_history';
 export function ListeningHistoryProvider({ children }: { children: React.ReactNode }) {
   const [sessions, setSessions] = useState<PlaySession[]>([]);
 
-  // Load from localStorage on mount
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
         const parsed = JSON.parse(stored);
-        // Convert timestamp strings back to Date objects
-        const sessionsWithDates = parsed.map((s: any) => ({
-          ...s,
-          timestamp: new Date(s.timestamp)
-        }));
-        setSessions(sessionsWithDates);
-      } catch (e) {
-        console.error('Failed to load listening history:', e);
+        setSessions(
+          parsed.map((s: any) => ({ ...s, timestamp: new Date(s.timestamp) }))
+        );
       }
+    } catch (e) {
+      console.error('Failed to load listening history:', e);
     }
   }, []);
 
-  // Save to localStorage whenever sessions change
   useEffect(() => {
     if (sessions.length > 0) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      } catch (e) {
+        console.error('Failed to save listening history:', e);
+      }
     }
   }, [sessions]);
 
   const addSession = (track: Track, duration: number, completed: boolean) => {
+    if (duration < 10) return; // ignore very short listens
     const session: PlaySession = {
-      id: `${Date.now()}_${Math.random()}`,
+      id: `${Date.now()}_${Math.random().toString(36).slice(2)}`,
       trackId: track.id,
       trackTitle: track.title,
       artist: track.artist,
       timestamp: new Date(),
       duration,
-      completed
+      completed,
     };
-
-    setSessions(prev => [session, ...prev].slice(0, 1000)); // Keep last 1000 sessions
+    setSessions(prev => [session, ...prev].slice(0, 1000));
   };
 
   const getDailyStats = (date: Date): DailyStats | null => {
     const dateStr = date.toISOString().split('T')[0];
-    const daySessions = sessions.filter(s => {
-      const sessionDate = new Date(s.timestamp).toISOString().split('T')[0];
-      return sessionDate === dateStr;
-    });
+    const day = sessions.filter(
+      s => new Date(s.timestamp).toISOString().split('T')[0] === dateStr
+    );
+    if (day.length === 0) return null;
 
-    if (daySessions.length === 0) return null;
+    const totalListeningTime = Math.round(day.reduce((sum, s) => sum + s.duration, 0) / 60);
+    const counts: Record<string, number> = {};
+    day.forEach(s => { counts[s.trackTitle] = (counts[s.trackTitle] ?? 0) + 1; });
+    const topTrack = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+    const mood: DailyStats['mood'] =
+      day.length > 10 ? 'energetic' : totalListeningTime > 120 ? 'chill' : day.length < 5 ? 'nostalgic' : 'mixed';
 
-    const totalListeningTime = daySessions.reduce((sum, s) => sum + s.duration, 0) / 60;
-    
-    // Find top track
-    const trackCounts: { [key: string]: number } = {};
-    daySessions.forEach(s => {
-      trackCounts[s.trackTitle] = (trackCounts[s.trackTitle] || 0) + 1;
-    });
-    const topTrack = Object.entries(trackCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
-
-    // Determine mood based on listening patterns
-    let mood: 'energetic' | 'chill' | 'nostalgic' | 'mixed' = 'mixed';
-    if (daySessions.length > 10) mood = 'energetic';
-    else if (totalListeningTime > 120) mood = 'chill';
-    else if (daySessions.length < 5) mood = 'nostalgic';
-
-    return {
-      date: dateStr,
-      totalListeningTime: Math.round(totalListeningTime),
-      tracksPlayed: daySessions.length,
-      topTrack,
-      mood
-    };
+    return { date: dateStr, totalListeningTime, tracksPlayed: day.length, topTrack, mood };
   };
 
   const getOnThisDay = (): PlaySession[] => {
     const today = new Date();
-    const currentMonth = today.getMonth();
-    const currentDay = today.getDate();
-
-    return sessions.filter(s => {
-      const sessionDate = new Date(s.timestamp);
-      return sessionDate.getMonth() === currentMonth && 
-             sessionDate.getDate() === currentDay &&
-             sessionDate.getFullYear() < today.getFullYear();
-    }).slice(0, 10);
+    return sessions
+      .filter(s => {
+        const d = new Date(s.timestamp);
+        return (
+          d.getMonth() === today.getMonth() &&
+          d.getDate() === today.getDate() &&
+          d.getFullYear() < today.getFullYear()
+        );
+      })
+      .slice(0, 10);
   };
 
   const getTopTracks = (limit = 10) => {
-    const trackCounts: { [key: string]: { artist: string; count: number } } = {};
-    
+    const map: Record<string, { artist: string; count: number }> = {};
     sessions.forEach(s => {
-      if (!trackCounts[s.trackTitle]) {
-        trackCounts[s.trackTitle] = { artist: s.artist, count: 0 };
-      }
-      trackCounts[s.trackTitle].count++;
+      if (!map[s.trackTitle]) map[s.trackTitle] = { artist: s.artist, count: 0 };
+      map[s.trackTitle].count++;
     });
-
-    return Object.entries(trackCounts)
-      .map(([trackTitle, data]) => ({
-        trackTitle,
-        artist: data.artist,
-        playCount: data.count
-      }))
+    return Object.entries(map)
+      .map(([trackTitle, { artist, count }]) => ({ trackTitle, artist, playCount: count }))
       .sort((a, b) => b.playCount - a.playCount)
       .slice(0, limit);
   };
 
-  const getTotalListeningTime = (): number => {
-    return Math.round(sessions.reduce((sum, s) => sum + s.duration, 0) / 60);
-  };
+  const getTotalListeningTime = () =>
+    Math.round(sessions.reduce((sum, s) => sum + s.duration, 0) / 60);
 
-  const getRecentSessions = (limit = 20): PlaySession[] => {
-    return sessions.slice(0, limit);
-  };
+  const getRecentSessions = (limit = 20) => sessions.slice(0, limit);
 
   return (
     <ListeningHistoryContext.Provider
@@ -158,7 +131,7 @@ export function ListeningHistoryProvider({ children }: { children: React.ReactNo
         getOnThisDay,
         getTopTracks,
         getTotalListeningTime,
-        getRecentSessions
+        getRecentSessions,
       }}
     >
       {children}
@@ -168,8 +141,6 @@ export function ListeningHistoryProvider({ children }: { children: React.ReactNo
 
 export function useListeningHistory() {
   const context = useContext(ListeningHistoryContext);
-  if (!context) {
-    throw new Error('useListeningHistory must be used within ListeningHistoryProvider');
-  }
+  if (!context) throw new Error('useListeningHistory must be used within ListeningHistoryProvider');
   return context;
 }

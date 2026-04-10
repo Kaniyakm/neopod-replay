@@ -1,37 +1,50 @@
-import React, { useState } from 'react';
-import { Disc } from 'lucide-react';
+import React from 'react';
+import { Track } from '../data/mockTracks';
 
 interface AlbumArtProps {
-  src: string;
-  alt: string;
+  track: Track;
+  size?: number;
   className?: string;
 }
 
-export function AlbumArt({ src, alt, className = '' }: AlbumArtProps) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [hasError, setHasError] = useState(false);
-
-  if (hasError) {
+export function AlbumArt({ track, size = 80, className = '' }: AlbumArtProps) {
+  // Use the pre-generated data URI from mockTracks
+  if (track.albumArt) {
     return (
-      <div className={`bg-gradient-to-br from-gray-300 to-gray-400 flex items-center justify-center ${className}`}>
-        <Disc className="w-1/2 h-1/2 text-gray-500 opacity-50" />
-      </div>
+      <img
+        src={track.albumArt}
+        alt={track.album}
+        width={size}
+        height={size}
+        className={className}
+        style={{ objectFit: 'cover', display: 'block' }}
+        draggable={false}
+      />
     );
   }
 
+  // Fallback: inline SVG
+  const letter = track.title.charAt(0);
   return (
-    <div className={`relative ${className}`}>
-      {!isLoaded && (
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-300 to-gray-400 animate-pulse" />
-      )}
-      <img
-        src={src}
-        alt={alt}
-        className={`w-full h-full object-cover transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
-        onLoad={() => setIsLoaded(true)}
-        onError={() => setHasError(true)}
-        loading="lazy"
-      />
-    </div>
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      <rect width={size} height={size} fill={track.color ?? '#4466cc'} />
+      <text
+        x={size / 2}
+        y={size / 2 + size * 0.14}
+        textAnchor="middle"
+        fontSize={size * 0.38}
+        fontWeight="bold"
+        fill="rgba(255,255,255,0.9)"
+        fontFamily="sans-serif"
+      >
+        {letter}
+      </text>
+    </svg>
   );
 }

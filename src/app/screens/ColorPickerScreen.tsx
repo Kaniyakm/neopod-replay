@@ -12,14 +12,14 @@ export function ColorPickerScreen({ selectedIndex }: ColorPickerScreenProps) {
 
   const colors: { name: DeviceColor; displayName: string; gradient: string; border: string; glow: string }[] = [
     { 
-      name: 'turquoise', 
+      name: 'blue', 
       displayName: 'Turquoise',
       gradient: 'from-cyan-400 to-teal-500',
       border: 'border-cyan-500',
       glow: 'shadow-[0_0_30px_rgba(6,182,212,0.4)]'
     },
     { 
-      name: 'rose gold', 
+      name: 'pink', 
       displayName: 'Rose Gold',
       gradient: 'from-rose-400 via-pink-300 to-amber-200',
       border: 'border-rose-400',
@@ -40,42 +40,42 @@ export function ColorPickerScreen({ selectedIndex }: ColorPickerScreenProps) {
       glow: 'shadow-[0_0_40px_rgba(251,146,60,0.6),0_0_80px_rgba(251,146,60,0.3)]'
     },
     { 
-      name: 'neon-blue', 
+      name: 'blue', 
       displayName: 'Neon Blue',
       gradient: 'from-blue-400 via-cyan-500 to-blue-600',
       border: 'border-blue-400',
       glow: 'shadow-[0_0_50px_rgba(59,130,246,0.8),0_0_100px_rgba(59,130,246,0.4)]'
     },
     { 
-      name: 'neon-purple', 
+      name: 'purple', 
       displayName: 'Neon Purple',
       gradient: 'from-purple-400 via-violet-500 to-purple-600',
       border: 'border-purple-400',
       glow: 'shadow-[0_0_50px_rgba(168,85,247,0.8),0_0_100px_rgba(168,85,247,0.4)]'
     },
     { 
-      name: 'iridescent', 
+      name: 'purple', 
       displayName: 'Iridescent',
       gradient: 'from-pink-300 via-purple-300 via-blue-300 to-cyan-300',
       border: 'border-purple-300',
       glow: 'shadow-[0_0_60px_rgba(236,72,153,0.4),0_0_100px_rgba(139,92,246,0.3)]'
     },
     { 
-      name: 'holographic', 
+      name: 'purple', 
       displayName: 'Multi-Dimensional Glow',
       gradient: 'from-cyan-200 via-fuchsia-200 via-yellow-200 to-cyan-200',
       border: 'border-fuchsia-300',
       glow: 'shadow-[0_0_60px_rgba(6,182,212,0.5),0_0_100px_rgba(217,70,239,0.4),0_0_140px_rgba(250,204,21,0.3)]'
     },
     { 
-      name: 'metallic-silver', 
+      name: 'silver', 
       displayName: 'Metallic Silver',
       gradient: 'from-slate-200 via-gray-100 to-slate-300',
       border: 'border-slate-300',
       glow: 'shadow-[0_0_40px_rgba(148,163,184,0.6)]'
     },
     { 
-      name: 'metallic-gold', 
+      name: 'yellow', 
       displayName: 'Metallic Gold',
       gradient: 'from-yellow-200 via-amber-300 to-yellow-400',
       border: 'border-amber-400',

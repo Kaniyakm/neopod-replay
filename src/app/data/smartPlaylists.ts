@@ -5,158 +5,87 @@ export interface SmartPlaylist {
   name: string;
   description: string;
   emoji: string;
-  tracks: Track[];
-  mood: 'energetic' | 'chill' | 'nostalgic' | 'party';
+  mood: 'energetic' | 'chill' | 'nostalgic' | 'party' | 'mixed';
   era?: string;
+  tracks: Track[];
 }
 
 export function generateSmartPlaylists(allTracks: Track[]): SmartPlaylist[] {
   return [
     {
-      id: 'school-bus-2009',
-      name: '2009 School Bus Vibes',
-      description: 'Those endless bus rides home',
-      emoji: '🚌',
-      mood: 'nostalgic',
-      era: '2009',
-      tracks: allTracks.filter(t => 
-        t.year <= 2009 && (t.mood === 'nostalgic' || t.mood === 'energetic')
-      ).slice(0, 8)
-    },
-    {
-      id: 'summer-2012',
-      name: 'Summer 2012 Energy',
-      description: 'Beach days and late nights',
-      emoji: '☀️',
+      id: 'p1',
+      name: 'Top Synthwave',
+      description: 'Retro-futuristic electronic beats',
+      emoji: '🌆',
       mood: 'energetic',
-      era: '2012',
-      tracks: allTracks.filter(t => 
-        t.year <= 2012 && t.mood === 'energetic'
-      ).slice(0, 10)
+      tracks: allTracks.filter(t => t.genre === 'Synthwave'),
     },
     {
-      id: 'after-school',
-      name: 'After School Throwbacks',
-      description: 'Walking home, earbuds in',
-      emoji: '🎒',
+      id: 'p2',
+      name: 'Ambient Journey',
+      description: 'Deep atmospheric soundscapes',
+      emoji: '🌌',
       mood: 'chill',
-      tracks: allTracks.filter(t => 
-        t.mood === 'chill' || t.mood === 'nostalgic'
-      ).slice(0, 12)
+      tracks: allTracks.filter(t => t.genre === 'Ambient'),
     },
     {
-      id: 'myspace-era',
-      name: 'MySpace Era Anthems',
-      description: 'Top 8 soundtrack',
-      emoji: '💿',
+      id: 'p3',
+      name: 'Chill Electronic',
+      description: 'Smooth electronic vibes',
+      emoji: '🎛️',
+      mood: 'chill',
+      tracks: allTracks.filter(t =>
+        ['Electronic', 'Electropop', 'Indie Electronic'].includes(t.genre)
+      ),
+    },
+    {
+      id: 'p4',
+      name: 'Dream Pop Mix',
+      description: 'Hazy, dreamy guitar-driven pop',
+      emoji: '💭',
       mood: 'nostalgic',
-      era: '2006-2009',
-      tracks: allTracks.filter(t => 
-        t.year >= 2006 && t.year <= 2009
-      ).slice(0, 8)
+      tracks: allTracks.filter(t => t.genre === 'Dream Pop'),
     },
     {
-      id: 'midnight-drive',
-      name: 'Midnight Drive Mix',
-      description: 'City lights and empty roads',
-      emoji: '🌙',
-      mood: 'chill',
-      tracks: allTracks.filter(t => 
-        t.mood === 'chill'
-      ).slice(0, 10)
-    },
-    {
-      id: 'party-starter',
-      name: 'Party Starter Pack',
-      description: 'Turn up the energy',
-      emoji: '🎉',
+      id: 'p5',
+      name: 'Techno Beats',
+      description: 'Hard-hitting club techno',
+      emoji: '🔊',
       mood: 'party',
-      tracks: allTracks.filter(t => 
-        t.mood === 'energetic'
-      ).slice(0, 15)
+      tracks: allTracks.filter(t => t.genre === 'Techno'),
     },
     {
-      id: 'study-session',
-      name: 'Study Session Classics',
-      description: 'Focus mode activated',
-      emoji: '📚',
-      mood: 'chill',
-      tracks: allTracks.filter(t => 
-        t.mood === 'chill'
-      ).slice(0, 20)
+      id: 'p6',
+      name: 'Alt & Indie',
+      description: 'Guitar-driven alt rock and indie',
+      emoji: '🎸',
+      mood: 'energetic',
+      tracks: allTracks.filter(t =>
+        ['Alt Rock', 'Indie', 'Indie Electronic'].includes(t.genre)
+      ),
     },
     {
-      id: 'throwback-thursday',
-      name: 'Throwback Thursday',
-      description: 'Every week needs this',
-      emoji: '⏮️',
-      mood: 'nostalgic',
-      tracks: allTracks.filter(t => 
-        t.year < 2015
-      ).slice(0, 12)
-    }
+      id: 'p7',
+      name: '2023 Releases',
+      description: 'Fresh tracks from this year',
+      emoji: '📅',
+      mood: 'mixed',
+      era: '2023',
+      tracks: allTracks.filter(t => t.year === 2023),
+    },
+    {
+      id: 'p8',
+      name: 'All Tracks',
+      description: 'Your complete music library',
+      emoji: '🎵',
+      mood: 'mixed',
+      tracks: allTracks,
+    },
   ];
 }
 
-// Export pre-generated playlists for static usage (without track data)
-export const smartPlaylists: Omit<SmartPlaylist, 'tracks'>[] = [
-  {
-    id: 'school-bus-2009',
-    name: '2009 School Bus Vibes',
-    description: 'Those endless bus rides home',
-    emoji: '🚌',
-    mood: 'nostalgic',
-    era: '2009'
-  },
-  {
-    id: 'summer-2012',
-    name: 'Summer 2012 Energy',
-    description: 'Beach days and late nights',
-    emoji: '☀️',
-    mood: 'energetic',
-    era: '2012'
-  },
-  {
-    id: 'after-school',
-    name: 'After School Throwbacks',
-    description: 'Walking home, earbuds in',
-    emoji: '🎒',
-    mood: 'chill'
-  },
-  {
-    id: 'myspace-era',
-    name: 'MySpace Era Anthems',
-    description: 'Top 8 soundtrack',
-    emoji: '💿',
-    mood: 'nostalgic',
-    era: '2006-2009'
-  },
-  {
-    id: 'midnight-drive',
-    name: 'Midnight Drive Mix',
-    description: 'City lights and empty roads',
-    emoji: '🌙',
-    mood: 'chill'
-  },
-  {
-    id: 'party-starter',
-    name: 'Party Starter Pack',
-    description: 'Turn up the energy',
-    emoji: '🎉',
-    mood: 'party'
-  },
-  {
-    id: 'study-session',
-    name: 'Study Session Classics',
-    description: 'Focus mode activated',
-    emoji: '📚',
-    mood: 'chill'
-  },
-  {
-    id: 'throwback-thursday',
-    name: 'Throwback Thursday',
-    description: 'Every week needs this',
-    emoji: '⏮️',
-    mood: 'nostalgic'
-  }
-];
+// Static export for components that don't have access to the full track list
+export const smartPlaylists: SmartPlaylist[] = generateSmartPlaylists(
+  // Lazy import-safe empty array fallback — real data injected via generateSmartPlaylists()
+  []
+);

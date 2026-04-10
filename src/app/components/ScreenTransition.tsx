@@ -7,10 +7,16 @@ interface ScreenTransitionProps {
 
 export function ScreenTransition({ children, transitionKey }: ScreenTransitionProps) {
   return (
-    <div 
+    <div
       key={transitionKey}
-      className="h-full animate-in fade-in slide-in-from-right-2 duration-200"
+      style={{ height: '100%', animation: 'fadeSlide 0.18s ease-out both' }}
     >
+      <style>{`
+        @keyframes fadeSlide {
+          from { opacity: 0; transform: translateX(6px); }
+          to   { opacity: 1; transform: translateX(0);   }
+        }
+      `}</style>
       {children}
     </div>
   );

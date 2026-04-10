@@ -1,85 +1,91 @@
 import React from 'react';
 import { useMusicPlayer } from '../contexts/MusicPlayerContext';
-import { formatTime } from '../data/mockTracks';
-import { Shuffle, Repeat, Repeat1, Volume2 } from 'lucide-react';
-import { useTheme } from '../contexts/ThemeContext';
 import { AlbumArt } from '../components/AlbumArt';
+import { useScreenColors, fmt } from './ScreenUtils.tsx';
 
 export function NowPlayingScreen() {
   const { currentTrack, isPlaying, currentTime, shuffle, repeat, volume } = useMusicPlayer();
-  const { theme } = useTheme();
-  const isClassic = theme === 'classic';
+  const c = useScreenColors();
 
   if (!currentTrack) {
     return (
-      <div className={`h-full flex items-center justify-center ${isClassic ? 'text-gray-500' : 'text-gray-400'}`}>
-        <div className="text-center">
-          <p className="text-sm">No track selected</p>
-        </div>
+      <div style={{ height: '100%', background: c.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontSize: '10px', color: c.itemSub }}>No track selected</span>
       </div>
     );
   }
 
-  const progress = (currentTime / currentTrack.duration) * 100;
+  const pct = Math.min(100, (currentTime / currentTrack.duration) * 100);
 
   return (
-    <div className={`h-full flex flex-col ${isClassic ? 'text-gray-900' : 'text-white'}`}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: c.bg }}>
       {/* Header */}
-      <div className={`px-4 py-2 border-b text-xs text-center ${isClassic ? 'border-gray-200 text-gray-600' : 'border-slate-600 text-gray-400'}`}>
-        Now Playing
+      <div style={{ background: c.headerBg, padding: '3px 8px', flexShrink: 0, textAlign: 'center' }}>
+        <span style={{ fontSize: '10px', fontWeight: 600, color: c.headerText }}>Now Playing</span>
       </div>
 
-      {/* Album Art */}
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="relative">
-          <AlbumArt 
-            src={currentTrack.albumArt}
-            alt={currentTrack.album}
-            className="w-40 h-40 rounded-lg shadow-lg"
-          />
+      {/* Album art */}
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 5px', flexShrink: 0 }}>
+        <div style={{ width: '76px', height: '76px', borderRadius: '4px', overflow: 'hidden', boxShadow: '0 3px 10px rgba(0,0,0,0.4)', position: 'relative' }}>
+          <AlbumArt track={currentTrack} size={76} />
           {isPlaying && (
-            <div className="absolute inset-0 rounded-lg border-2 border-green-500 animate-pulse" />
+            <div style={{
+              position: 'absolute', inset: 0, borderRadius: '4px',
+              border: '2px solid rgba(100,200,100,0.7)',
+              animation: 'pulse 2s infinite',
+            }} />
           )}
         </div>
       </div>
+      <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
 
-      {/* Track Info */}
-      <div className="px-4 pb-2 text-center">
-        <div className="font-bold truncate">{currentTrack.title}</div>
-        <div className={`text-sm truncate ${isClassic ? 'text-gray-600' : 'text-gray-400'}`}>
+      {/* Track info */}
+      <div style={{ padding: '0 8px 4px', textAlign: 'center', flexShrink: 0 }}>
+        <div style={{ fontSize: '11px', fontWeight: 700, color: c.itemText, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {currentTrack.title}
+        </div>
+        <div style={{ fontSize: '9.5px', color: c.itemSub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '1px' }}>
           {currentTrack.artist}
         </div>
-        <div className={`text-xs truncate ${isClassic ? 'text-gray-500' : 'text-gray-500'}`}>
-          {currentTrack.album} • {currentTrack.genre}
+        <div style={{ fontSize: '8.5px', color: c.footerText, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {currentTrack.album} · {currentTrack.genre}
         </div>
       </div>
 
-      {/* Progress Bar */}
-      <div className="px-4 pb-2">
-        <div className={`h-1 rounded-full overflow-hidden ${isClassic ? 'bg-gray-300' : 'bg-slate-600'}`}>
-          <div 
-            className={`h-full transition-all ${isClassic ? 'bg-blue-500' : 'bg-cyan-500'}`}
-            style={{ width: `${progress}%` }}
-          />
+      {/* Progress bar */}
+      <div style={{ padding: '0 10px 3px', flexShrink: 0 }}>
+        <div style={{ height: '3px', background: c.isClassic ? '#ccc' : '#334155', borderRadius: '2px', position: 'relative', overflow: 'visible' }}>
+          <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg,#4466cc,#7799ee)', borderRadius: '2px' }} />
+          <div style={{
+            width: '7px', height: '7px', background: '#4466cc', borderRadius: '50%',
+            position: 'absolute', top: '-2px', left: `calc(${pct}% - 3.5px)`,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+          }} />
         </div>
-        <div className={`flex justify-between text-xs mt-1 ${isClassic ? 'text-gray-500' : 'text-gray-400'}`}>
-          <span>{formatTime(currentTime)}</span>
-          <span>{formatTime(currentTrack.duration)}</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2px' }}>
+          <span style={{ fontSize: '8.5px', fontFamily: 'monospace', color: c.footerText }}>{fmt(currentTime)}</span>
+          <span style={{ fontSize: '8.5px', fontFamily: 'monospace', color: c.footerText }}>{fmt(currentTrack.duration)}</span>
         </div>
       </div>
 
-      {/* Controls Status */}
-      <div className="px-4 pb-3 flex items-center justify-center gap-4">
-        <div className={`flex items-center gap-1 text-xs ${shuffle ? isClassic ? 'text-blue-600' : 'text-cyan-400' : isClassic ? 'text-gray-400' : 'text-gray-600'}`}>
-          <Shuffle className="w-3 h-3" />
-        </div>
-        <div className={`flex items-center gap-1 text-xs ${repeat !== 'off' ? isClassic ? 'text-blue-600' : 'text-cyan-400' : isClassic ? 'text-gray-400' : 'text-gray-600'}`}>
-          {repeat === 'one' ? <Repeat1 className="w-3 h-3" /> : <Repeat className="w-3 h-3" />}
-        </div>
-        <div className={`flex items-center gap-1 text-xs ${isClassic ? 'text-gray-600' : 'text-gray-400'}`}>
-          <Volume2 className="w-3 h-3" />
-          <span>{Math.round(volume * 100)}%</span>
-        </div>
+      {/* Status row */}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', padding: '2px 0', flexShrink: 0 }}>
+        {[
+          { label: '⇄ Shuffle', active: shuffle },
+          { label: repeat === 'one' ? '↻¹ One' : repeat === 'all' ? '↻ All' : '↻ Off', active: repeat !== 'off' },
+          { label: `🔊 ${Math.round(volume * 100)}%`, active: false },
+        ].map(s => (
+          <span
+            key={s.label}
+            style={{
+              fontSize: '8px',
+              color: s.active ? (c.isClassic ? '#4466cc' : '#38bdf8') : c.footerText,
+              fontWeight: s.active ? 700 : 400,
+            }}
+          >
+            {s.label}
+          </span>
+        ))}
       </div>
     </div>
   );

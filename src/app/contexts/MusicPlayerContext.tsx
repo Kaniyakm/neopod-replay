@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react';
 import { Track, mockTracks } from '../data/mockTracks';
 
 interface MusicPlayerContextType {
@@ -17,7 +17,6 @@ interface MusicPlayerContextType {
   setVolume: (volume: number) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
-  audioElement: HTMLAudioElement | null;
   analyserNode: AnalyserNode | null;
 }
 
@@ -31,182 +30,152 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<'off' | 'one' | 'all'>('off');
   const [playlist] = useState<Track[]>(mockTracks);
-  
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const playbackIntervalRef = useRef<number | null>(null);
+  const playbackIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Initialize audio element and Web Audio API
-  useEffect(() => {
-    const audio = new Audio();
-    audio.volume = volume;
-    audioRef.current = audio;
-
-    // Setup Web Audio API for visualizer
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-    const audioContext = new AudioContext();
-    audioContextRef.current = audioContext;
-
-    const analyser = audioContext.createAnalyser();
-    analyser.fftSize = 256;
-    analyserRef.current = analyser;
-
-    const source = audioContext.createMediaElementSource(audio);
-    sourceRef.current = source;
-    source.connect(analyser);
-    analyser.connect(audioContext.destination);
-
-    return () => {
-      audio.pause();
-      if (playbackIntervalRef.current) {
-        clearInterval(playbackIntervalRef.current);
-      }
-      audioContext.close();
-    };
+  // Lazy-init AudioContext on first interaction (avoids autoplay policy errors)
+  const ensureAudioContext = useCallback(() => {
+    if (!audioContextRef.current) {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.connect(ctx.destination);
+      audioContextRef.current = ctx;
+      analyserRef.current = analyser;
+    }
+    if (audioContextRef.current.state === 'suspended') {
+      audioContextRef.current.resume();
+    }
   }, []);
 
-  // Mock playback progress simulation
+  const stopPlaybackTimer = useCallback(() => {
+    if (playbackIntervalRef.current !== null) {
+      clearInterval(playbackIntervalRef.current);
+      playbackIntervalRef.current = null;
+    }
+  }, []);
+
+  // FIX: use refs for currentTrack & repeat inside interval to avoid stale closures
+  const currentTrackRef = useRef(currentTrack);
+  const repeatRef = useRef(repeat);
+  useEffect(() => { currentTrackRef.current = currentTrack; }, [currentTrack]);
+  useEffect(() => { repeatRef.current = repeat; }, [repeat]);
+
+  const advanceTrack = useCallback(() => {
+    setCurrentTrack(prev => {
+      if (!prev) return prev;
+      const idx = playlist.findIndex(t => t.id === prev.id);
+      const next = shuffle
+        ? Math.floor(Math.random() * playlist.length)
+        : (idx + 1) % playlist.length;
+      return playlist[next];
+    });
+    setCurrentTime(0);
+  }, [playlist, shuffle]);
+
+  const startPlaybackTimer = useCallback(() => {
+    stopPlaybackTimer();
+    playbackIntervalRef.current = setInterval(() => {
+      setCurrentTime(prev => {
+        const track = currentTrackRef.current;
+        if (!track) return prev;
+        const next = prev + 1;
+        if (next >= track.duration) {
+          if (repeatRef.current === 'one') return 0;
+          // Advance to next track
+          advanceTrack();
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+  }, [stopPlaybackTimer, advanceTrack]);
+
+  // Start/stop timer when isPlaying changes
   useEffect(() => {
-    if (isPlaying && currentTrack) {
-      playbackIntervalRef.current = window.setInterval(() => {
-        setCurrentTime(prev => {
-          const next = prev + 1;
-          if (next >= currentTrack.duration) {
-            // Track ended
-            if (repeat === 'one') {
-              return 0;
-            } else {
-              handleNext();
-              return 0;
-            }
-          }
-          return next;
-        });
-      }, 1000);
-    } else {
-      if (playbackIntervalRef.current) {
-        clearInterval(playbackIntervalRef.current);
-        playbackIntervalRef.current = null;
-      }
-    }
-
-    return () => {
-      if (playbackIntervalRef.current) {
-        clearInterval(playbackIntervalRef.current);
-      }
-    };
-  }, [isPlaying, currentTrack, repeat]);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume;
-    }
-  }, [volume]);
-
-  const playTrack = (track: Track) => {
-    if (audioRef.current) {
-      setCurrentTrack(track);
-      setCurrentTime(0);
-      setIsPlaying(true);
-      
-      // Resume audio context if suspended
-      if (audioContextRef.current?.state === 'suspended') {
-        audioContextRef.current.resume();
-      }
-    }
-  };
-
-  const togglePlayPause = () => {
-    if (!currentTrack) return;
-
     if (isPlaying) {
-      setIsPlaying(false);
+      startPlaybackTimer();
     } else {
-      // Resume audio context if suspended
-      if (audioContextRef.current?.state === 'suspended') {
-        audioContextRef.current.resume();
-      }
-      setIsPlaying(true);
+      stopPlaybackTimer();
     }
-  };
+    return stopPlaybackTimer;
+  }, [isPlaying, startPlaybackTimer, stopPlaybackTimer]);
 
-  const handleNext = () => {
-    if (!currentTrack) return;
-    
-    const currentIndex = playlist.findIndex(t => t.id === currentTrack.id);
-    let nextIndex: number;
+  // Reset time when track changes
+  useEffect(() => {
+    setCurrentTime(0);
+  }, [currentTrack?.id]);
 
-    if (shuffle) {
-      nextIndex = Math.floor(Math.random() * playlist.length);
-    } else {
-      nextIndex = (currentIndex + 1) % playlist.length;
-    }
+  const playTrack = useCallback((track: Track) => {
+    ensureAudioContext();
+    setCurrentTrack(track);
+    setCurrentTime(0);
+    setIsPlaying(true);
+  }, [ensureAudioContext]);
 
-    playTrack(playlist[nextIndex]);
-  };
+  const togglePlayPause = useCallback(() => {
+    ensureAudioContext();
+    setIsPlaying(prev => !prev);
+  }, [ensureAudioContext]);
 
-  const nextTrack = () => {
-    handleNext();
-  };
+  const nextTrack = useCallback(() => {
+    ensureAudioContext();
+    advanceTrack();
+    setIsPlaying(true);
+  }, [ensureAudioContext, advanceTrack]);
 
-  const previousTrack = () => {
-    if (!currentTrack) return;
+  const previousTrack = useCallback(() => {
+    ensureAudioContext();
+    setCurrentTime(prev => {
+      if (prev > 3) return 0; // restart current track
+      return prev;
+    });
+    setCurrentTrack(prev => {
+      if (!prev) return prev;
+      if (currentTime > 3) return prev; // handled above
+      const idx = playlist.findIndex(t => t.id === prev.id);
+      return playlist[idx === 0 ? playlist.length - 1 : idx - 1];
+    });
+    setIsPlaying(true);
+  }, [ensureAudioContext, currentTime, playlist]);
 
-    if (currentTime > 3) {
-      // If more than 3 seconds in, restart current track
-      seekTo(0);
-    } else {
-      const currentIndex = playlist.findIndex(t => t.id === currentTrack.id);
-      const prevIndex = currentIndex === 0 ? playlist.length - 1 : currentIndex - 1;
-      playTrack(playlist[prevIndex]);
-    }
-  };
+  const seekTo = useCallback((time: number) => setCurrentTime(time), []);
+  const setVolume = useCallback((v: number) => setVolumeState(v), []);
+  const toggleShuffle = useCallback(() => setShuffle(s => !s), []);
+  const toggleRepeat = useCallback(() => {
+    const states: ('off' | 'all' | 'one')[] = ['off', 'all', 'one'];
+    setRepeat(r => states[(states.indexOf(r) + 1) % 3]);
+  }, []);
 
-  const seekTo = (time: number) => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = time;
-      setCurrentTime(time);
-    }
-  };
-
-  const setVolume = (newVolume: number) => {
-    setVolumeState(newVolume);
-  };
-
-  const toggleShuffle = () => {
-    setShuffle(!shuffle);
-  };
-
-  const toggleRepeat = () => {
-    const states: ('off' | 'one' | 'all')[] = ['off', 'all', 'one'];
-    const currentIndex = states.indexOf(repeat);
-    setRepeat(states[(currentIndex + 1) % states.length]);
-  };
-
-  const value: MusicPlayerContextType = {
-    currentTrack,
-    isPlaying,
-    currentTime,
-    volume,
-    shuffle,
-    repeat,
-    playlist,
-    playTrack,
-    togglePlayPause,
-    nextTrack,
-    previousTrack,
-    seekTo,
-    setVolume,
-    toggleShuffle,
-    toggleRepeat,
-    audioElement: audioRef.current,
-    analyserNode: analyserRef.current,
-  };
+  useEffect(() => {
+    return () => { stopPlaybackTimer(); audioContextRef.current?.close(); };
+  }, []);
 
   return (
-    <MusicPlayerContext.Provider value={value}>
+    <MusicPlayerContext.Provider
+      value={{
+        currentTrack,
+        isPlaying,
+        currentTime,
+        volume,
+        shuffle,
+        repeat,
+        playlist,
+        playTrack,
+        togglePlayPause,
+        nextTrack,
+        previousTrack,
+        seekTo,
+        setVolume,
+        toggleShuffle,
+        toggleRepeat,
+        analyserNode: analyserRef.current,
+      }}
+    >
       {children}
     </MusicPlayerContext.Provider>
   );
@@ -214,8 +183,6 @@ export function MusicPlayerProvider({ children }: { children: React.ReactNode })
 
 export function useMusicPlayer() {
   const context = useContext(MusicPlayerContext);
-  if (!context) {
-    throw new Error('useMusicPlayer must be used within MusicPlayerProvider');
-  }
+  if (!context) throw new Error('useMusicPlayer must be used within MusicPlayerProvider');
   return context;
 }

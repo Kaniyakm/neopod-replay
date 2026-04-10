@@ -1,114 +1,124 @@
 import React, { useEffect, useRef } from 'react';
 import { useMusicPlayer } from '../contexts/MusicPlayerContext';
-import { useTheme } from '../contexts/ThemeContext';
+import { useScreenColors, fmt } from './ScreenUtils.tsx';
 
 export function VisualizerScreen() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationRef = useRef<number>();
+  const canvasRef   = useRef<HTMLCanvasElement>(null);
+  const animRef     = useRef<number>(0);
   const { analyserNode, isPlaying, currentTrack } = useMusicPlayer();
-  const { theme } = useTheme();
-  const isClassic = theme === 'classic';
+  const c = useScreenColors();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Set canvas size
-    canvas.width = canvas.offsetWidth * window.devicePixelRatio;
-    canvas.height = canvas.offsetHeight * window.devicePixelRatio;
-    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    // Proper hi-DPI sizing
+    const resize = () => {
+      const { offsetWidth: w, offsetHeight: h } = canvas;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width  = w * dpr;
+      canvas.height = h * dpr;
+      ctx.scale(dpr, dpr);
+    };
+    resize();
 
-    const bufferLength = 128;
-    const dataArray = new Uint8Array(bufferLength);
+    const BUF = 64;
+    const data = new Uint8Array(BUF);
+    let t = 0;
 
     const draw = () => {
-      const width = canvas.offsetWidth;
-      const height = canvas.offsetHeight;
+      const W = canvas.offsetWidth;
+      const H = canvas.offsetHeight;
 
-      // Clear canvas
-      ctx.fillStyle = isClassic ? '#f0f4f8' : '#1e293b';
-      ctx.fillRect(0, 0, width, height);
+      // Background
+      ctx.fillStyle = c.isClassic ? '#e8e8e0' : '#0a0e1a';
+      ctx.fillRect(0, 0, W, H);
 
-      // Get frequency data if available
+      // Get or simulate frequency data
       if (analyserNode && isPlaying) {
-        analyserNode.getByteFrequencyData(dataArray);
+        analyserNode.getByteFrequencyData(data);
       } else {
-        // Generate mock data for demo
-        for (let i = 0; i < bufferLength; i++) {
+        for (let i = 0; i < BUF; i++) {
           if (isPlaying) {
-            dataArray[i] = Math.random() * 255 * 0.5 + Math.sin(Date.now() / 200 + i / 10) * 80;
+            // Animated mock bars
+            data[i] = Math.max(
+              0,
+              Math.round(
+                120 + Math.sin(t * 0.04 + i * 0.35) * 70 +
+                Math.sin(t * 0.09 + i * 0.15) * 40 +
+                (Math.random() - 0.5) * 25
+              )
+            );
           } else {
-            dataArray[i] = 0;
+            // Flat idle line
+            data[i] = Math.round(4 + Math.sin(i * 0.5) * 3);
           }
         }
       }
+      t++;
 
-      // Draw bars
-      const barWidth = width / bufferLength;
-      let x = 0;
+      const barW = W / BUF;
+      for (let i = 0; i < BUF; i++) {
+        const barH = (data[i] / 255) * H * 0.85;
+        const hue  = Math.round((i / BUF) * 300 + (c.isClassic ? 180 : 160));
+        const sat  = c.isClassic ? 65 : 85;
+        const lit  = c.isClassic ? 45 : 58;
 
-      for (let i = 0; i < bufferLength; i++) {
-        const barHeight = (dataArray[i] / 255) * height * 0.8;
-        
-        // Color gradient based on frequency
-        const hue = (i / bufferLength) * 360;
-        if (isClassic) {
-          ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
-        } else {
-          ctx.fillStyle = `hsl(${hue}, 85%, 60%)`;
-        }
-        
-        // Draw bar from bottom
+        ctx.fillStyle = `hsl(${hue},${sat}%,${lit}%)`;
         ctx.fillRect(
-          x,
-          height - barHeight,
-          barWidth - 1,
-          barHeight
+          Math.round(i * barW),
+          Math.round(H - barH),
+          Math.max(1, Math.round(barW - 1)),
+          Math.round(barH)
         );
-
-        x += barWidth;
       }
 
-      animationRef.current = requestAnimationFrame(draw);
+      animRef.current = requestAnimationFrame(draw);
     };
 
     draw();
 
     return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
+      cancelAnimationFrame(animRef.current);
     };
-  }, [analyserNode, isPlaying, isClassic]);
+  }, [analyserNode, isPlaying, c.isClassic]);
 
   return (
-    <div className={`h-full flex flex-col ${isClassic ? 'text-gray-900' : 'text-white'}`}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: c.bg }}>
       {/* Header */}
-      <div className={`px-4 py-2 border-b ${isClassic ? 'border-gray-200 bg-gradient-to-b from-blue-100 to-blue-50' : 'border-slate-600 bg-gradient-to-b from-slate-600 to-slate-700'}`}>
-        <h1 className="text-sm font-bold">Visualizer</h1>
-        <p className={`text-xs ${isClassic ? 'text-gray-600' : 'text-gray-300'}`}>
-          {isPlaying ? 'Now Playing' : 'Paused'}
-        </p>
+      <div style={{ background: c.headerBg, padding: '4px 8px 5px', flexShrink: 0 }}>
+        <div style={{ fontSize: '12px', fontWeight: 700, color: c.headerText }}>Visualizer</div>
+        <div style={{ fontSize: '9px', color: c.headerSub }}>
+          {isPlaying ? '▶ Now Playing' : '⏸ Paused'}
+        </div>
       </div>
 
       {/* Canvas */}
-      <div className="flex-1 relative overflow-hidden">
-        <canvas 
+      <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+        <canvas
           ref={canvasRef}
-          className="absolute inset-0 w-full h-full"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         />
       </div>
 
-      {/* Track Info */}
+      {/* Track info */}
       {currentTrack && (
-        <div className={`px-4 py-2 border-t text-center ${isClassic ? 'border-gray-200' : 'border-slate-600'}`}>
-          <div className="text-xs font-semibold truncate">{currentTrack.title}</div>
-          <div className={`text-xs truncate ${isClassic ? 'text-gray-600' : 'text-gray-400'}`}>
-            {currentTrack.artist}
+        <div style={{
+          padding: '4px 8px',
+          borderTop: `1px solid ${c.border}`,
+          background: c.footerBg,
+          textAlign: 'center',
+          flexShrink: 0,
+        }}>
+          <div style={{
+            fontSize: '10px', fontWeight: 600, color: c.itemText,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          }}>
+            {currentTrack.title}
           </div>
+          <div style={{ fontSize: '8.5px', color: c.itemSub }}>{currentTrack.artist}</div>
         </div>
       )}
     </div>

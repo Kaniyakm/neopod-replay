@@ -1,124 +1,115 @@
 import React from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 import { useMusicPlayer } from '../contexts/MusicPlayerContext';
 import { generateSmartPlaylists, SmartPlaylist } from '../data/smartPlaylists';
-import { Sparkles, Play } from 'lucide-react';
+import { useScreenColors, fmt } from './ScreenUtils.tsx';
 
 interface SmartPlaylistsScreenProps {
   selectedIndex: number;
   onSelectPlaylist?: (playlist: SmartPlaylist) => void;
 }
 
+const MOOD_BG: Record<string, { light: string; dark: string }> = {
+  energetic: { light: 'rgba(220,60,60,0.08)',  dark: 'rgba(180,40,40,0.25)'  },
+  chill:     { light: 'rgba(60,100,220,0.08)', dark: 'rgba(40,80,180,0.25)'  },
+  nostalgic: { light: 'rgba(130,60,220,0.08)', dark: 'rgba(100,40,180,0.25)' },
+  party:     { light: 'rgba(220,60,150,0.08)', dark: 'rgba(180,40,120,0.25)' },
+  mixed:     { light: 'rgba(100,100,100,0.08)',dark: 'rgba(80,80,80,0.25)'   },
+};
+
+const VISIBLE = 3; // Show 3 cards — each taller to show description + preview tracks
+
 export function SmartPlaylistsScreen({ selectedIndex, onSelectPlaylist }: SmartPlaylistsScreenProps) {
-  const { theme } = useTheme();
-  const { playlist } = useMusicPlayer();
-  const isClassic = theme === 'classic';
+  const { playlist: tracks } = useMusicPlayer();
+  const c = useScreenColors();
+  const playlists = generateSmartPlaylists(tracks);
 
-  const smartPlaylists = generateSmartPlaylists(playlist);
-
-  const handlePlaylistSelect = (pl: SmartPlaylist) => {
-    if (onSelectPlaylist) {
-      onSelectPlaylist(pl);
-    }
-  };
-
-  const getMoodColor = (mood: string) => {
-    switch (mood) {
-      case 'energetic':
-        return isClassic ? 'bg-red-50 border-red-200' : 'bg-red-900/20 border-red-700';
-      case 'chill':
-        return isClassic ? 'bg-blue-50 border-blue-200' : 'bg-blue-900/20 border-blue-700';
-      case 'nostalgic':
-        return isClassic ? 'bg-purple-50 border-purple-200' : 'bg-purple-900/20 border-purple-700';
-      case 'party':
-        return isClassic ? 'bg-pink-50 border-pink-200' : 'bg-pink-900/20 border-pink-700';
-      default:
-        return isClassic ? 'bg-gray-50 border-gray-200' : 'bg-slate-700/50 border-slate-600';
-    }
-  };
+  const half  = Math.floor(VISIBLE / 2);
+  const start = Math.max(0, Math.min(selectedIndex - half, playlists.length - VISIBLE));
+  const visible = playlists.slice(start, start + VISIBLE);
 
   return (
-    <div className={`h-full flex flex-col ${isClassic ? 'text-gray-900' : 'text-white'}`}>
-      {/* Header */}
-      <div className={`px-4 py-3 border-b ${isClassic ? 'border-gray-200 bg-gradient-to-b from-blue-100 to-blue-50' : 'border-slate-600 bg-gradient-to-b from-slate-600 to-slate-700'}`}>
-        <h1 className="text-lg font-bold flex items-center gap-2">
-          <Sparkles className="w-5 h-5" />
-          Smart Playlists
-        </h1>
-        <p className={`text-xs ${isClassic ? 'text-gray-600' : 'text-gray-300'}`}>AI Nostalgia Engine</p>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: c.bg }}>
+      <div style={{ background: c.headerBg, padding: '4px 8px 5px', flexShrink: 0 }}>
+        <div style={{ fontSize: '12px', fontWeight: 700, color: c.headerText }}>Smart Playlists</div>
+        <div style={{ fontSize: '9px', color: c.headerSub }}>AI Nostalgia Engine</div>
       </div>
 
-      {/* Playlists */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
-        {smartPlaylists.map((pl, index) => {
-          const isSelected = index === selectedIndex;
-          
+      <div style={{ flex: 1, overflow: 'hidden', padding: '4px' }}>
+        {visible.map(pl => {
+          const idx = playlists.findIndex(p => p.id === pl.id);
+          const sel = idx === selectedIndex;
+          const moodBg = MOOD_BG[pl.mood] ?? MOOD_BG.mixed;
+          const cardBg = c.isClassic ? moodBg.light : moodBg.dark;
+
           return (
             <div
               key={pl.id}
-              className={`rounded-lg p-3 border transition-all ${getMoodColor(pl.mood)} ${
-                isSelected 
-                  ? 'ring-2 ring-blue-500 scale-[1.02]' 
-                  : ''
-              }`}
+              style={{
+                marginBottom: '4px',
+                borderRadius: '7px',
+                padding: '6px 8px',
+                background: sel ? c.itemSelectedBg : cardBg,
+                border: sel
+                  ? 'none'
+                  : `1px solid ${c.isClassic ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.07)'}`,
+                boxShadow: sel ? '0 2px 8px rgba(0,0,0,0.3)' : 'none',
+              }}
             >
-              <div className="flex items-start gap-3">
-                <div className="text-3xl">{pl.emoji}</div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-bold truncate">{pl.name}</h3>
-                  <p className={`text-xs ${isClassic ? 'text-gray-600' : 'text-gray-400'} mb-2`}>
-                    {pl.description}
-                  </p>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className={`px-2 py-1 rounded-full ${isClassic ? 'bg-white/50' : 'bg-black/20'}`}>
-                      {pl.tracks.length} tracks
-                    </span>
-                    {pl.era && (
-                      <span className={`px-2 py-1 rounded-full ${isClassic ? 'bg-white/50' : 'bg-black/20'}`}>
-                        {pl.era}
-                      </span>
-                    )}
-                    <span className={`px-2 py-1 rounded-full ${isClassic ? 'bg-white/50' : 'bg-black/20'} capitalize`}>
-                      {pl.mood}
-                    </span>
+              {/* Playlist header row */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '3px' }}>
+                <span style={{ fontSize: '14px', lineHeight: 1 }}>{pl.emoji}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{
+                    fontSize: '10.5px', fontWeight: 700,
+                    color: sel ? c.itemSelectedText : c.itemText,
+                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                  }}>
+                    {pl.name}
                   </div>
                 </div>
-                {isSelected && (
-                  <Play className="w-5 h-5 flex-shrink-0" />
+                <span style={{
+                  fontSize: '8px', padding: '1px 5px',
+                  borderRadius: '10px',
+                  background: sel ? 'rgba(255,255,255,0.2)' : (c.isClassic ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.1)'),
+                  color: sel ? 'rgba(255,255,255,0.9)' : c.itemSub,
+                }}>
+                  {pl.tracks.length}
+                </span>
+              </div>
+
+              {/* Track preview */}
+              <div>
+                {pl.tracks.slice(0, 2).map((t, ti) => (
+                  <div
+                    key={t.id}
+                    style={{
+                      fontSize: '8.5px',
+                      color: sel ? 'rgba(255,255,255,0.75)' : c.itemSub,
+                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                      lineHeight: '14px',
+                    }}
+                  >
+                    {ti + 1}. {t.title} — {t.artist}
+                  </div>
+                ))}
+                {pl.tracks.length > 2 && (
+                  <div style={{
+                    fontSize: '8px',
+                    color: sel ? 'rgba(255,255,255,0.5)' : c.footerText,
+                  }}>
+                    +{pl.tracks.length - 2} more
+                  </div>
                 )}
               </div>
-              
-              {/* Track Preview */}
-              {pl.tracks.length > 0 && (
-                <div className={`mt-3 pt-3 border-t ${isClassic ? 'border-gray-200' : 'border-gray-700'} space-y-1`}>
-                  {pl.tracks.slice(0, 3).map((track, idx) => (
-                    <div key={track.id} className="flex items-center gap-2 text-xs">
-                      <span className={`w-5 ${isClassic ? 'text-gray-500' : 'text-gray-500'}`}>
-                        {idx + 1}.
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <div className="truncate font-medium">{track.title}</div>
-                        <div className={`truncate ${isClassic ? 'text-gray-600' : 'text-gray-400'}`}>
-                          {track.artist}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {pl.tracks.length > 3 && (
-                    <div className={`text-xs ${isClassic ? 'text-gray-500' : 'text-gray-500'} pl-7`}>
-                      +{pl.tracks.length - 3} more tracks
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           );
         })}
       </div>
 
-      {/* Footer */}
-      <div className={`px-4 py-2 border-t text-xs text-center ${isClassic ? 'border-gray-200 text-gray-500' : 'border-slate-600 text-gray-400'}`}>
-        {smartPlaylists.length} playlists • Select to play
+      <div style={{ padding: '3px 8px', background: c.footerBg, borderTop: `1px solid ${c.border}` }}>
+        <span style={{ fontSize: '8.5px', color: c.footerText }}>
+          {playlists.length} playlists · Select to play
+        </span>
       </div>
     </div>
   );

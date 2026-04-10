@@ -1,85 +1,73 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { useMusicPlayer } from '../contexts/MusicPlayerContext';
-import { formatTime } from '../data/mockTracks';
-import { useTheme } from '../contexts/ThemeContext';
-import { useEffect, useRef } from 'react';
 import { AlbumArt } from '../components/AlbumArt';
+import { StatusBar } from '../components/StatusBar';
+import { useScreenColors, fmt } from './ScreenUtils.tsx';
 
 interface MusicLibraryScreenProps {
   selectedIndex: number;
 }
 
+const VISIBLE_COUNT = 5;
+
 export function MusicLibraryScreen({ selectedIndex }: MusicLibraryScreenProps) {
   const { playlist, currentTrack } = useMusicPlayer();
-  const { theme } = useTheme();
-  const isClassic = theme === 'classic';
-  const selectedRef = useRef<HTMLDivElement>(null);
+  const c = useScreenColors();
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to selected item
-  useEffect(() => {
-    if (selectedRef.current) {
-      selectedRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      });
-    }
-  }, [selectedIndex]);
+  // Windowed rendering — show VISIBLE_COUNT items centred on selection
+  const half = Math.floor(VISIBLE_COUNT / 2);
+  const startIdx = Math.max(0, Math.min(selectedIndex - half, playlist.length - VISIBLE_COUNT));
+  const visible = playlist.slice(startIdx, startIdx + VISIBLE_COUNT);
 
   return (
-    <div className={`h-full flex flex-col ${isClassic ? 'text-gray-900' : 'text-white'}`}>
-      {/* Header */}
-      <div className={`px-4 py-3 border-b ${isClassic ? 'border-gray-200 bg-gradient-to-b from-blue-100 to-blue-50' : 'border-slate-600 bg-gradient-to-b from-slate-600 to-slate-700'}`}>
-        <h1 className="text-lg font-bold">Music</h1>
-        <p className={`text-xs ${isClassic ? 'text-gray-600' : 'text-gray-300'}`}>{playlist.length} Songs</p>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: c.bg }}>
+      <StatusBar />
+      <div style={{ background: c.headerBg, padding: '4px 8px 5px', flexShrink: 0 }}>
+        <div style={{ fontSize: '12px', fontWeight: 700, color: c.headerText }}>Music</div>
+        <div style={{ fontSize: '9px', color: c.headerSub }}>{playlist.length} Songs</div>
       </div>
 
-      {/* Track List */}
-      <div className="flex-1 overflow-y-auto">
-        {playlist.map((track, index) => {
-          const isSelected = index === selectedIndex;
-          const isCurrentTrack = currentTrack?.id === track.id;
-          
+      <div ref={containerRef} style={{ flex: 1, overflow: 'hidden' }}>
+        {visible.map(track => {
+          const idx = playlist.indexOf(track);
+          const sel = idx === selectedIndex;
+          const cur = currentTrack?.id === track.id;
+
           return (
             <div
               key={track.id}
-              className={`px-4 py-2 flex items-center gap-3 transition-colors ${
-                isSelected 
-                  ? isClassic 
-                    ? 'bg-blue-500 text-white' 
-                    : 'bg-cyan-500 text-black'
-                  : isClassic
-                    ? 'hover:bg-gray-100'
-                    : 'hover:bg-slate-700/50'
-              }`}
-              ref={isSelected ? selectedRef : null}
+              style={{
+                padding: '4px 8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: sel ? c.itemSelectedBg : c.itemBg,
+                borderBottom: `1px solid ${c.border}`,
+                minHeight: '24px',
+              }}
             >
-              <AlbumArt 
-                src={track.albumArt}
-                alt={track.album}
-                className="w-10 h-10 rounded overflow-hidden flex-shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate flex items-center gap-2">
-                  {track.title}
-                  {isCurrentTrack && (
-                    <span className="text-xs">♪</span>
-                  )}
+              <div style={{ width: '22px', height: '22px', borderRadius: '3px', overflow: 'hidden', flexShrink: 0 }}>
+                <AlbumArt track={track} size={22} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 600, color: sel ? c.itemSelectedText : c.itemText, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {track.title}{cur ? ' ♪' : ''}
                 </div>
-                <div className={`text-xs truncate ${isSelected ? 'opacity-90' : isClassic ? 'text-gray-500' : 'text-gray-400'}`}>
-                  {track.artist} • {track.genre}
+                <div style={{ fontSize: '8.5px', color: sel ? 'rgba(255,255,255,0.75)' : c.itemSub, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {track.artist}
                 </div>
               </div>
-              <div className={`text-xs ${isSelected ? 'opacity-90' : isClassic ? 'text-gray-500' : 'text-gray-400'}`}>
-                {formatTime(track.duration)}
-              </div>
+              <span style={{ fontSize: '8.5px', fontFamily: 'monospace', color: sel ? 'rgba(255,255,255,0.8)' : c.itemSub, flexShrink: 0 }}>
+                {fmt(track.duration)}
+              </span>
             </div>
           );
         })}
       </div>
 
-      {/* Footer */}
-      <div className={`px-4 py-2 border-t text-xs text-center ${isClassic ? 'border-gray-200 text-gray-500' : 'border-slate-600 text-gray-400'}`}>
-        Select to play
+      <div style={{ padding: '3px 8px', background: c.footerBg, borderTop: `1px solid ${c.border}` }}>
+        <span style={{ fontSize: '8.5px', color: c.footerText }}>Select to play</span>
       </div>
     </div>
   );
